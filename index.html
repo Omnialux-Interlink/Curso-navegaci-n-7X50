@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIM-NAV 7x50 // Simulador Táctico de Navegación</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tipografías: Inter y JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cic: {
+              bg: '#070B10',
+              panel: '#0D141C',
+              border: '#1E2D3D',
+              cyan: '#00E5FF',
+              amber: '#FFB300',
+              green: '#39FF14',
+              red: '#FF2A2A',
+              redDark: '#7A0000'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #00E5FF;
+      --accent-secondary: #39FF14;
+      --accent-warn: #FFB300;
+      --text-main: #E2ECF5;
+      --text-dim: #7F96AD;
+      --panel-bg: #0D141C;
+      --border-color: #1E2D3D;
+    }
+    body.night-mode {
+      --accent: #FF2A2A;
+      --accent-secondary: #FF2A2A;
+      --accent-warn: #CC1111;
+      --text-main: #FF5252;
+      --text-dim: #992222;
+      --panel-bg: #0B0505;
+      --border-color: #4A1010;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070B10;
+      color: var(--text-main);
+      margin: 0;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+    body.night-mode {
+      background-color: #050202;
+    }
+    .hud-panel {
+      background-color: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      position: relative;
+    }
+    .hud-accent { color: var(--accent); }
+    .hud-green { color: var(--accent-secondary); }
+    .hud-warn { color: var(--accent-warn); }
+    .hud-btn {
+      border: 1px solid var(--border-color);
+      background: rgba(13, 20, 28, 0.92);
+      color: var(--text-main);
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .hud-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hud-btn.active {
+      border-color: var(--accent);
+      background: rgba(0, 229, 255, 0.12);
+      color: var(--accent);
+    }
+    body.night-mode .hud-btn.active {
+      border-color: #FF2A2A;
+      background: rgba(255, 42, 42, 0.15);
+      color: #FF2A2A;
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #1E2D3D;
+      outline: none;
+    }
+    body.night-mode input[type="range"] {
+      background: #4A1010;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 12px;
+      height: 12px;
+      background: var(--accent);
+      border: 1px solid #070B10;
+      cursor: pointer;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070B10; }
+    ::-webkit-scrollbar-thumb { background: #1E2D3D; }
+    body.night-mode ::-webkit-scrollbar-thumb { background: #4A1010; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+    /* Estilos del Manual Exhaustivo integrado */
+    .manual-body {
+      color: #1e293b;
+      background: #ffffff;
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .manual-body h1 { font-size: 22px; font-weight: 700; color: #0f2942; margin: 0 0 6px 0; }
+    .manual-body h2 { font-size: 16px; font-weight: 700; color: #0f2942; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 4px; margin: 24px 0 10px 0; }
+    .manual-body h3 { font-size: 14px; font-weight: 700; color: #0369a1; margin: 16px 0 6px 0; }
+    .manual-body p { margin: 0 0 10px 0; }
+    .manual-body ul, .manual-body ol { margin: 0 0 12px 0; padding-left: 22px; }
+    .manual-body li { margin-bottom: 5px; }
+    .manual-body .m-mono { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #0f2942; font-weight: 600; background: #f1f5f9; padding: 1px 4px; border-radius: 2px; }
+    .manual-body .m-formula { border-left: 4px solid #0369a1; background: #f8fafc; padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #0f2942; margin: 12px 0; }
+    .manual-body .m-callout { border: 1px solid #cbd5e1; border-left: 4px solid #b45309; background: #fffbeb; padding: 10px 14px; margin: 12px 0; font-size: 13px; }
+    .manual-body table { width: 100%; border-collapse: collapse; margin: 12px 0 16px 0; font-size: 12.5px; }
+    .manual-body th { background: #0f2942; color: #ffffff; text-align: left; padding: 7px 8px; border: 1px solid #0f2942; }
+    .manual-body td { padding: 6px 8px; border: 1px solid #cbd5e1; vertical-align: top; }
+    .manual-body tbody tr:nth-child(even) { background: #f8fafc; }
+
+    /* Impresión limpia solo del manual */
+    @media print {
+      body > *:not(#manualModal) { display: none !important; }
+      #manualModal {
+        position: static !important;
+        inset: auto !important;
+        display: block !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+      }
+      #manualModalHeader { display: none !important; }
+      #manualModalCard {
+        max-height: none !important;
+        max-width: none !important;
+        border: none !important;
+        overflow: visible !important;
+      }
+      #manualScrollArea {
+        overflow: visible !important;
+        max-height: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- BARRA SUPERIOR TÁCTICA -->
+  <header class="hud-panel border-b px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-2.5 h-2.5 bg-[var(--accent)] animate-pulse"></div>
+      <div>
+        <div class="font-mono text-xs sm:text-sm font-bold tracking-widest hud-accent">SIM-NAV 7x50 // CIC</div>
+        <div class="font-mono text-[10px] tracking-wider text-[var(--text-dim)]">SISTEMA INTEGRAL DE NAVEGACIÓN Y ÓPTICA TÁCTICA</div>
+      </div>
+    </div>
+
+    <!-- PESTAÑAS DE VISTA -->
+    <nav class="flex flex-wrap items-center gap-1" id="viewTabs">
+      <button data-view="viewport" class="hud-btn active font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm">[01 VISOR 360°]</button>
+      <button data-view="chart" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm">[02 CARTA NÁUTICA]</button>
+      <button data-view="split" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm">[03 DIVIDIDA]</button>
+      <button data-view="sextant" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm">[04 SEXTANTE]</button>
+    </nav>
+
+    <!-- TELEMETRÍA, MEDALLA PNG Y MANUAL PDF -->
+    <div class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]">
+      <div class="hidden xl:flex items-center gap-2.5 mr-1">
+        <span><span class="text-[var(--text-dim)]">HDG</span> <span id="topHdg" class="hud-accent font-semibold">000°</span></span>
+        <span><span class="text-[var(--text-dim)]">COG</span> <span id="topCog" class="hud-warn font-semibold">000°</span></span>
+        <span><span class="text-[var(--text-dim)]">SOG</span> <span id="topSog" class="hud-green font-semibold">0.0 kn</span></span>
+      </div>
+      <button id="btnSaveMedal" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm hud-green border-current">GUARDAR MEDALLA</button>
+      <button id="btnLoadMedal" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm hud-accent border-current">CARGAR MEDALLA</button>
+      <input type="file" id="medalFileInput" accept="image/png" hidden />
+      <button id="btnManualPdf" class="hud-btn font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm hud-warn border-current">MANUAL PDF</button>
+      <button id="btnToggleTutor" class="hud-btn active font-mono text-[11px] px-2.5 py-1.5 tracking-wider rounded-sm">TUTOR</button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
+
+    <!-- ÁREA DE VISTAS (IZQUIERDA / CENTRO) -->
+    <section class="flex-1 flex flex-col min-w-0 p-2 gap-2">
+
+      <!-- BARRA DE ACCIONES RÁPIDAS DEL VISOR -->
+      <div class="hud-panel px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-2 rounded-sm">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btnBinoculars" class="hud-btn font-mono text-[11px] px-2.5 py-1 rounded-sm tracking-wider">[B] PRISMÁTICOS: OFF</button>
+          <button id="btnZoom" class="hud-btn font-mono text-[11px] px-2 py-1 rounded-sm tracking-wider">7x50</button>
+          <button id="btnNorthMode" class="hud-btn font-mono text-[11px] px-2 py-1 rounded-sm tracking-wider">COMPÁS: AGUJA (Cb)</button>
+          <button id="btnLogBearing" class="hud-btn font-mono text-[11px] px-2.5 py-1 rounded-sm tracking-wider hud-green border-current">REGISTRAR DEMORA</button>
+        </div>
+        <div class="flex items-center gap-2 font-mono text-[11px] flex-1 max-w-xs">
+          <span class="text-[var(--text-dim)] whitespace-nowrap">ENFOQUE:</span>
+          <input type="range" id="focusSlider" min="0" max="100" value="50" />
+          <span id="focusVal" class="w-8 text-right hud-accent">50</span>
+        </div>
+      </div>
+
+      <!-- CONTENEDOR DE CANVAS -->
+      <div id="workspaceGrid" class="flex-1 grid grid-cols-1 gap-2 min-h-[380px] lg:min-h-[500px]">
+
+        <!-- 01 VISOR 360° -->
+        <div id="viewportContainer" class="hud-panel relative rounded-sm overflow-hidden min-h-[320px]">
+          <canvas id="viewportCanvas"></canvas>
+          <div class="absolute top-2 left-2 pointer-events-none font-mono text-[10px] sm:text-[11px] bg-black/65 border border-[var(--border-color)] px-2 py-1 rounded-sm">
+            <div>
+              <span class="text-[var(--text-dim)]">VISUAL:</span> <span id="hudBearing" class="hud-accent">000°</span> |
+              <span class="text-[var(--text-dim)]">MARCACIÓN:</span> <span id="hudRelBearing" class="hud-warn">000°</span>
+            </div>
+            <div id="hudTargetInfo" class="text-[var(--text-dim)]">OBJETIVO: NINGUNO EN MIRA</div>
+          </div>
+          <div class="absolute bottom-2 left-2 pointer-events-none font-mono text-[9px] text-[var(--text-dim)] bg-black/55 px-1.5 py-0.5 rounded-sm hidden sm:block">
+            ARRASTRAR O ←/→ (SHIFT FINO) • [B/ESPACIO] PRISMÁTICOS • [T] CRONÓMETRO
+          </div>
+        </div>
+
+        <!-- 02 CARTA NÁUTICA 2D -->
+        <div id="chartContainer" class="hud-panel relative rounded-sm overflow-hidden hidden min-h-[320px]">
+          <div class="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1 pointer-events-none">
+            <div class="flex flex-wrap gap-1 pointer-events-auto bg-black/80 p-1 border border-[var(--border-color)] rounded-sm">
+              <button data-ctool="cur" class="hud-btn active font-mono text-[10px] px-2 py-1 rounded-sm">[CUR]</button>
+              <button data-ctool="ldp" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">[LDP]</button>
+              <button data-ctool="com" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">[COM]</button>
+              <button data-ctool="pos" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">[POS]</button>
+              <button id="btnClearLines" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">LIMPIAR</button>
+            </div>
+            <div class="flex items-center gap-1 pointer-events-auto bg-black/80 p-1 border border-[var(--border-color)] rounded-sm">
+              <button id="btnHideShip" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">OCULTAR BUQUE PROPIO</button>
+            </div>
+          </div>
+          <canvas id="chartCanvas"></canvas>
+          <div id="chartReadout" class="absolute bottom-2 left-2 pointer-events-none font-mono text-[10px] bg-black/75 border border-[var(--border-color)] px-2 py-1 rounded-sm hud-accent">
+            HERRAMIENTA: [CUR] ARRASTRAR PARA MOVER • RUEDA PARA ZOOM
+          </div>
+        </div>
+
+        <!-- 04 SEXTANTE VIRTUAL -->
+        <div id="sextantContainer" class="hud-panel relative rounded-sm overflow-hidden hidden min-h-[360px]">
+          <canvas id="sextantCanvas"></canvas>
+          <div class="absolute bottom-2 left-2 right-2 sm:left-auto sm:w-80 bg-black/85 border border-[var(--border-color)] p-3 rounded-sm font-mono text-[11px] space-y-2">
+            <div class="flex justify-between items-center border-b border-[var(--border-color)] pb-1">
+              <span class="hud-accent font-bold">SEXTANTE MERIDIANO</span>
+              <span id="sexAngleDisplay" class="hud-green font-bold">45.0°</span>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-[var(--text-dim)]">
+                <span>ALTURA INSTRUMENTAL (Ha)</span><span>0.0° - 90.0°</span>
+              </div>
+              <input type="range" id="sexAngleSlider" min="0" max="90" step="0.1" value="45.0" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[10px] text-[var(--text-dim)] block">DECLINACIÓN (°N)</label>
+                <input type="number" id="sexDecInput" step="0.5" value="15.0" class="w-full bg-[#070B10] border border-[var(--border-color)] px-1.5 py-1 text-xs rounded-sm text-[var(--text-main)]" />
+              </div>
+              <div>
+                <label class="text-[10px] text-[var(--text-dim)] block">FILTRO SOLAR</label>
+                <input type="range" id="sexFilterSlider" min="0" max="100" value="65" class="mt-2" />
+              </div>
+            </div>
+            <div class="border-t border-[var(--border-color)] pt-1.5 space-y-0.5 text-[10px]">
+              <div class="flex justify-between">
+                <span class="text-[var(--text-dim)]">DISTANCIA CENITAL (z = 90° - Ha):</span>
+                <span id="sexZDisplay" class="hud-warn">45.0°</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--text-dim)]">LATITUD ESTIMADA (z + Dec):</span>
+                <span id="sexLatDisplay" class="hud-accent font-bold">60.0° N</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- TUTOR NÁUTICO GUIADO -->
+      <div id="tutorPanel" class="hud-panel rounded-sm p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-2 mb-2">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] px-1.5 py-0.5 border border-[var(--accent)] hud-accent rounded-sm" id="tutorBlockBadge">BLOQUE I</span>
+            <h2 class="font-mono text-xs font-bold tracking-wider" id="tutorTitle">1.1 ORIENTACIÓN DEL CASCO</h2>
+          </div>
+          <div class="flex items-center gap-1">
+            <span id="tutorProgress" class="font-mono text-[10px] text-[var(--text-dim)] mr-2">0/13 COMPLETADOS</span>
+            <button id="btnTutorPrev" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">◀ ANT</button>
+            <button id="btnTutorNext" class="hud-btn font-mono text-[10px] px-2 py-1 rounded-sm">SIG ▶</button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <p id="tutorDesc" class="text-xs leading-relaxed text-[var(--text-main)] flex-1"></p>
+          <div id="tutorStatus" class="font-mono text-[11px] px-2.5 py-1 border border-[var(--border-color)] rounded-sm whitespace-nowrap self-start sm:self-center">
+            PENDIENTE
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- PANEL LATERAL DE INSTRUMENTOS -->
+    <aside class="w-full lg:w-80 xl:w-96 p-2 pt-0 lg:pt-2 lg:pl-0 flex flex-col gap-2 overflow-y-auto max-h-[calc(100vh-56px)]">
+
+      <!-- CICLO LUMÍNICO Y TIEMPO -->
+      <div class="hud-panel p-2.5 rounded-sm space-y-2">
+        <div class="font-mono text-[10px] tracking-widest text-[var(--text-dim)]">ENTORNO Y SIMULACIÓN</div>
+        <div class="grid grid-cols-3 gap-1">
+          <button data-cycle="day" class="hud-btn active font-mono text-[10px] py-1 rounded-sm">[DÍA]</button>
+          <button data-cycle="dusk" class="hud-btn font-mono text-[10px] py-1 rounded-sm">[CREPÚSCULO]</button>
+          <button data-cycle="night" class="hud-btn font-mono text-[10px] py-1 rounded-sm">[NOCHE]</button>
+        </div>
+        <div class="grid grid-cols-4 gap-1">
+          <button data-speed="0" class="hud-btn font-mono text-[10px] py-1 rounded-sm">[PAUSA]</button>
+          <button data-speed="1" class="hud-btn active font-mono text-[10px] py-1 rounded-sm">[x1]</button>
+          <button data-speed="5" class="hud-btn font-mono text-[10px] py-1 rounded-sm">[x5]</button>
+          <button data-speed="10" class="hud-btn font-mono text-[10px] py-1 rounded-sm">[x10]</button>
+        </div>
+        <div class="space-y-1.5 font-mono text-[10px] pt-1">
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">ESTADO DE LA MAR (DOUGLAS)</span><span id="seaStateVal" class="hud-accent">2</span></div>
+            <input type="range" id="seaStateSlider" min="0" max="6" step="1" value="2" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">NIEBLA / BRUMA</span><span id="fogVal" class="hud-accent">0%</span></div>
+            <input type="range" id="fogSlider" min="0" max="100" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- GOBIERNO, VIENTO Y CORRIENTE -->
+      <div class="hud-panel p-2.5 rounded-sm space-y-1.5 font-mono text-[10px]">
+        <div class="tracking-widest text-[var(--text-dim)]">GOBIERNO Y ESTIMA</div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">RUMBO (HDG)</span><span id="hdgVal" class="hud-accent">000°</span></div>
+            <input type="range" id="hdgSlider" min="0" max="359" value="0" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">VEL (kn)</span><span id="spdVal" class="hud-accent">0.0</span></div>
+            <input type="range" id="spdSlider" min="0" max="15" step="0.5" value="0" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--border-color)]">
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">VIENTO DIR</span><span id="windDirVal">090°</span></div>
+            <input type="range" id="windDirSlider" min="0" max="359" value="90" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">VIENTO (kn)</span><span id="windSpdVal">0</span></div>
+            <input type="range" id="windSpdSlider" min="0" max="30" value="0" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">CORRIENTE DIR</span><span id="currDirVal">090°</span></div>
+            <input type="range" id="currDirSlider" min="0" max="359" value="90" />
+          </div>
+          <div>
+            <div class="flex justify-between"><span class="text-[var(--text-dim)]">CORRIENTE (kn)</span><span id="currSpdVal">0.0</span></div>
+            <input type="range" id="currSpdSlider" min="0" max="4" step="0.5" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <!-- CALCULADORA ESTADIMÉTRICA -->
+      <div class="hud-panel p-2.5 rounded-sm space-y-1.5 font-mono text-[10px]">
+        <div class="flex justify-between items-center">
+          <span class="tracking-widest text-[var(--text-dim)]">TELÉMETRO ESTADIMÉTRICO</span>
+          <span class="text-[9px] text-[var(--text-dim)]">D = (H×1000)/m</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[var(--text-dim)] block mb-0.5">ALTURA H (m)</label>
+            <input type="number" id="calcH" value="30" min="1" class="w-full bg-[#070B10] border border-[var(--border-color)] px-1.5 py-1 rounded-sm text-xs text-[var(--text-main)]" />
+          </div>
+          <div>
+            <label class="text-[var(--text-dim)] block mb-0.5">MILÉSIMAS (m)</label>
+            <input type="number" id="calcM" value="9.8" min="0.1" step="0.1" class="w-full bg-[#070B10] border border-[var(--border-color)] px-1.5 py-1 rounded-sm text-xs text-[var(--text-main)]" />
+          </div>
+        </div>
+        <div class="flex justify-between items-center bg-black/40 border border-[var(--border-color)] px-2 py-1 rounded-sm">
+          <span class="text-[var(--text-dim)]">DISTANCIA:</span>
+          <span id="calcResult" class="hud-green font-bold">3061 m (1.65 NM)</span>
+        </div>
+      </div>
+
+      <!-- CRONÓMETRO TÁCTICO -->
+      <div class="hud-panel p-2.5 rounded-sm space-y-1.5 font-mono">
+        <div class="flex justify-between items-center">
+          <span class="text-[10px] tracking-widest text-[var(--text-dim)]">CRONÓMETRO [T]</span>
+          <span id="stopwatchDisplay" class="text-sm font-bold hud-warn">00:00.0</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1">
+          <button id="btnSwToggle" class="hud-btn text-[10px] py-1 rounded-sm">INICIAR</button>
+          <button id="btnSwReset" class="hud-btn text-[10px] py-1 rounded-sm">RESET</button>
+        </div>
+      </div>
+
+      <!-- CUADERNO DE BITÁCORA -->
+      <div class="hud-panel p-2.5 rounded-sm flex-1 min-h-[120px] flex flex-col font-mono text-[10px]">
+        <div class="flex justify-between items-center mb-1.5">
+          <span class="tracking-widest text-[var(--text-dim)]">BITÁCORA DE DEMORAS</span>
+          <span id="logCount" class="text-[var(--text-dim)]">0 REG</span>
+        </div>
+        <div id="logList" class="space-y-1 overflow-y-auto max-h-40 pr-1">
+          <div class="text-[var(--text-dim)] italic text-[10px]">Sin demoras registradas. Pulse "REGISTRAR DEMORA" en el visor.</div>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- VISOR INTERNO DEL MANUAL EXHAUSTIVO (RESPALDO AUTOCONTENIDO PARA CANVAS / LOCAL) -->
+  <div id="manualModal" class="fixed inset-0 z-50 hidden bg-black/80 p-3 sm:p-6 flex items-center justify-center select-text">
+    <div id="manualModalCard" class="w-full max-w-4xl max-h-[92vh] bg-[#0D141C] border border-[#1E2D3D] rounded-sm flex flex-col overflow-hidden shadow-2xl">
+      <div id="manualModalHeader" class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-[#070B10] border-b border-[#1E2D3D] font-mono text-xs">
+        <span class="text-[#FFB300] font-bold tracking-wider">MANUAL OPERATIVO EXHAUSTIVO // SIM-NAV 7x50</span>
+        <div class="flex items-center gap-2">
+          <button id="btnPrintManual" class="hud-btn font-mono text-[11px] px-2.5 py-1 rounded-sm hud-green border-current">IMPRIMIR / GUARDAR PDF</button>
+          <button id="btnCloseManual" class="hud-btn font-mono text-[11px] px-2.5 py-1 rounded-sm hud-accent border-current">CERRAR [ESC]</button>
+        </div>
+      </div>
+      <div id="manualScrollArea" class="overflow-y-auto p-5 sm:p-8 manual-body">
+        <div style="border-bottom: 2.5px solid #0f2942; padding-bottom: 10px; margin-bottom: 16px;">
+          <div style="font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700; letter-spacing: 1.5px; color: #0369a1; text-transform: uppercase;">Manual Operativo y Guía de Entrenamiento Náutico</div>
+          <h1>SIM-NAV 7x50 // Simulador Táctico de Navegación</h1>
+          <p style="color: #475569; margin: 0;">Guía exhaustiva de controles, óptica marina, cartografía, balizamiento IALA, luces RIPA, estima y navegación astronómica.</p>
+        </div>
+
+        <h2>1. Propósito del simulador y arquitectura de pantalla</h2>
+        <p>El simulador <strong>SIM-NAV 7x50</strong> está diseñado para aprender los fundamentos reales de la navegación marítima partiendo desde cero. En lugar de mostrar una posición automática como un GPS moderno, obliga a observar el horizonte con prismáticos náuticos, medir ángulos y trasladar esas mediciones a una carta náutica.</p>
+        <ul>
+          <li><strong>Barra superior de navegación:</strong> Permite conmutar entre las cuatro vistas (<span class="m-mono">[01 VISOR 360°]</span>, <span class="m-mono">[02 CARTA NÁUTICA]</span>, <span class="m-mono">[03 DIVIDIDA]</span> y <span class="m-mono">[04 SEXTANTE]</span>), consultar <span class="m-mono">HDG</span>, <span class="m-mono">COG</span> y <span class="m-mono">SOG</span>, guardar/cargar tu progreso en una medalla PNG y abrir este manual.</li>
+          <li><strong>Barra de acciones ópticas:</strong> Controla los prismáticos, el selector <span class="m-mono">7x50 / 12x50</span>, el compás (Aguja o Verdadera), el botón <span class="m-mono">REGISTRAR DEMORA</span> y el enfoque físico.</li>
+          <li><strong>Panel lateral derecho (Instrumentos):</strong> Ciclo día/crepúsculo/noche, velocidad temporal, estado de la mar, niebla, gobierno (rumbo, velocidad, viento, corriente), calculadora estadimétrica, cronómetro y bitácora.</li>
+          <li><strong>Panel inferior (Tutor Náutico):</strong> Guía secuencial de 13 objetivos divididos en 5 bloques progresivos con validación automática en tiempo real.</li>
+        </ul>
+
+        <h2>2. Controles, ratón y atajos de teclado</h2>
+        <table>
+          <thead>
+            <tr><th>Control / Atajo</th><th>Zona</th><th>Función exacta</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="m-mono">Arrastrar ratón / táctil</td><td>Visor 360°</td><td>Gira la vista alrededor del horizonte (000° a 359°). Sensibilidad reducida con prismáticos activos.</td></tr>
+            <tr><td class="m-mono">← / → (Flechas)</td><td>Visor 360°</td><td>Giro en pasos de 3°. Con <span class="m-mono">Shift</span> pulsado, giro de precisión de 0,5°.</td></tr>
+            <tr><td class="m-mono">B o Espacio</td><td>Global</td><td>Activa o desactiva la máscara óptica de los prismáticos 7x50.</td></tr>
+            <tr><td class="m-mono">T</td><td>Global</td><td>Inicia o pausa el cronómetro táctico para medir periodos de destellos.</td></tr>
+            <tr><td class="m-mono">Rueda del ratón</td><td>Carta 2D</td><td>Acerca o aleja el zoom manteniendo las proporciones en millas náuticas.</td></tr>
+            <tr><td class="m-mono">Clic y arrastre</td><td>Carta 2D</td><td><span class="m-mono">[CUR]</span> mueve la carta; <span class="m-mono">[COM]</span> mide distancia y demora; <span class="m-mono">[POS]</span> marca posición estimada; <span class="m-mono">[LDP]</span> traza la última demora registrada.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>3. Bloque I — Orientación del casco y óptica 7x50</h2>
+        <h3>3.1 Referencias relativas al propio barco</h3>
+        <ul>
+          <li><strong>PROA (000°):</strong> Parte delantera hacia la que navega el barco.</li>
+          <li><strong>ESTRIBOR (090°):</strong> Costado derecho mirando hacia proa (luz reglamentaria <strong>verde</strong>).</li>
+          <li><strong>POPA (180°):</strong> Parte trasera del barco.</li>
+          <li><strong>BABOR (270°):</strong> Costado izquierdo mirando hacia proa (luz reglamentaria <strong>roja</strong>).</li>
+        </ul>
+        <h3>3.2 Por qué los prismáticos náuticos son 7x50</h3>
+        <p>En <strong>7x50</strong>, el 7 indica aumentos y el 50 el diámetro del objetivo en milímetros. En el mar, mayores aumentos (como 12x) amplifican el cabeceo del barco por 3,5 y estrechan el campo visual. Además, <span class="m-mono">50 / 7 = 7,14 mm</span> coincide con la dilatación máxima de la pupila humana en la oscuridad (~7 mm), maximizando la luminosidad nocturna.</p>
+        <h3>3.3 Escala Douglas del estado de la mar</h3>
+        <table>
+          <thead><tr><th>Grado</th><th>Denominación</th><th>Altura de ola</th><th>Efecto en la observación óptica</th></tr></thead>
+          <tbody>
+            <tr><td class="m-mono">0 – 1</td><td>Calma / Rizada</td><td class="m-mono">0 – 0,1 m</td><td>Horizonte estable. Ideal para calibrar enfoque y lecturas de precisión.</td></tr>
+            <tr><td class="m-mono">2</td><td>Marejadilla</td><td class="m-mono">0,1 – 0,5 m</td><td>Movimiento suave por defecto. Los 7x50 mantienen la retícula legible.</td></tr>
+            <tr><td class="m-mono">3</td><td>Marejada</td><td class="m-mono">0,5 – 1,25 m</td><td>Oscilación apreciable; conviene leer milésimas en el instante de cresta.</td></tr>
+            <tr><td class="m-mono">4</td><td>Fuerte marejada</td><td class="m-mono">1,25 – 2,5 m</td><td>Con <span class="m-mono">12x50</span> el objetivo sale del centro; <span class="m-mono">7x50</span> sigue siendo operable.</td></tr>
+            <tr><td class="m-mono">5 – 6</td><td>Gruesa / Muy gruesa</td><td class="m-mono">2,5 – 6,0 m</td><td>Condiciones severas. Exige promediar varias demoras seguidas.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>4. Bloque II — Los prismáticos como instrumento de medida</h2>
+        <h3>4.1 Enfoque óptico y ángulos fundamentales</h3>
+        <ul>
+          <li><strong>Rumbo (HDG):</strong> Ángulo entre el Norte y la proa de tu barco.</li>
+          <li><strong>Marcación (Rb):</strong> Ángulo desde tu proa hasta el objeto observado.</li>
+          <li><strong>Demora (Tb / Cb):</strong> Ángulo desde el Norte hasta el objeto observado. Es el dato que se traslada a la carta náutica.</li>
+        </ul>
+        <h3>4.2 Telémetro estadimétrico (Milésimas artilleras)</h3>
+        <p>Una milésima artillera (<span class="m-mono">mil</span>) equivale aproximadamente a 1 metro de altura visto a 1.000 metros. Conociendo la altura real <span class="m-mono">H</span> del objeto y midiendo su altura aparente <span class="m-mono">m</span> en la retícula vertical:</p>
+        <div class="m-formula">D (metros) = (H × 1000) / m &nbsp;&nbsp;|&nbsp;&nbsp; D (NM) = D (metros) / 1852</div>
+        <table>
+          <thead><tr><th>Distancia</th><th>Faro Punta Oeste (24 m)</th><th>Faro Cabo Norte (30 m)</th><th>Torre Baliza Sur (42 m)</th></tr></thead>
+          <tbody>
+            <tr><td class="m-mono">0,5 NM (926 m)</td><td class="m-mono">25,9 mils</td><td class="m-mono">32,4 mils</td><td class="m-mono">45,4 mils</td></tr>
+            <tr><td class="m-mono">1,0 NM (1852 m)</td><td class="m-mono">13,0 mils</td><td class="m-mono">16,2 mils</td><td class="m-mono">22,7 mils</td></tr>
+            <tr><td class="m-mono">1,5 NM (2778 m)</td><td class="m-mono">8,6 mils</td><td class="m-mono">10,8 mils</td><td class="m-mono">15,1 mils</td></tr>
+            <tr><td class="m-mono">2,0 NM (3704 m)</td><td class="m-mono">6,5 mils</td><td class="m-mono">8,1 mils</td><td class="m-mono">11,3 mils</td></tr>
+          </tbody>
+        </table>
+        <h3>4.3 Corrección magnética: Aguja (Cb) vs. Verdadera (Tb)</h3>
+        <div class="m-formula">CT = Declinación (Dm) + Desvío (Δ) &nbsp;⇒&nbsp; CT = −3° + (+1°) = −2°<br>Tb = Cb + CT &nbsp;&nbsp;|&nbsp;&nbsp; Cb = Tb − CT</div>
+        <p>Regla de signos: negativo (−) al Oeste (W) y positivo (+) al Este (E). Alterna el botón <span class="m-mono">COMPÁS: AGUJA (Cb)</span> a <span class="m-mono">VERDADERA (Tb)</span> para aplicar la corrección automáticamente.</p>
+
+        <h2>5. Bloque III — Carta náutica 2D, triangulación y enfilaciones</h2>
+        <p>La cuadrícula de la carta está trazada cada <strong>0,5 NM</strong> y la escala lateral representa latitudes (<strong>1 minuto = 1 NM = 1.852 m</strong>).</p>
+        <h3>5.1 Procedimiento de triangulación</h3>
+        <ol>
+          <li>Abre <span class="m-mono">[03 DIVIDIDA]</span> y pulsa <span class="m-mono">OCULTAR BUQUE PROPIO</span>.</li>
+          <li>Toma demora al <strong>Faro Cabo Norte</strong> y pulsa <span class="m-mono">REGISTRAR DEMORA</span>; luego traza su línea con <span class="m-mono">[LDP]</span> en la carta.</li>
+          <li>Repite con el <strong>Faro Punta Oeste</strong> (separación angular óptima entre 60° y 120°).</li>
+          <li>Marca el corte de ambas líneas con <span class="m-mono">[POS]</span> para comprobar tu error en metros.</li>
+        </ol>
+        <p><strong>Triángulo de incertidumbre y enfilación:</strong> Tres demoras reales suelen formar un pequeño triángulo; por seguridad se asume la posición en el vértice más cercano al peligro. Una <strong>enfilación</strong> ocurre al alinear visualmente dos objetos fijos (como <em>Faro Cabo Norte</em> y <em>Torre Baliza Sur</em>), confirmando tu línea exacta sin usar el compás.</p>
+
+        <h2>6. Bloque IV — Modo nocturno, balizamiento IALA y luces RIPA</h2>
+        <h3>6.1 Catálogo completo de objetos y luces del escenario</h3>
+        <table>
+          <thead><tr><th>Objeto</th><th>Tipo / IALA</th><th>Altura</th><th>Patrón lumínico</th><th>Interpretación práctica</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Faro Cabo Norte</strong></td><td>Faro costero</td><td class="m-mono">30 m</td><td class="m-mono">Fl(2) 8s</td><td>Grupo de 2 destellos blancos rápidos cada 8 s.</td></tr>
+            <tr><td><strong>Faro Punta Oeste</strong></td><td>Faro costero</td><td class="m-mono">24 m</td><td class="m-mono">Occ 5s</td><td>Luz blanca fija que se oculta brevemente cada 5 s.</td></tr>
+            <tr><td><strong>Torre Baliza Sur</strong></td><td>Baliza / Enfilación</td><td class="m-mono">42 m</td><td class="m-mono">F (Ámbar)</td><td>Luz fija ámbar; forma enfilación con Faro Cabo Norte.</td></tr>
+            <tr><td><strong>Boya Estribor E-1</strong></td><td>Lateral IALA A</td><td class="m-mono">4 m</td><td class="m-mono">Fl G 4s</td><td>Verde, cónica. Se deja a estribor entrando a puerto.</td></tr>
+            <tr><td><strong>Boya Babor B-2</strong></td><td>Lateral IALA A</td><td class="m-mono">4 m</td><td class="m-mono">Fl R 4s</td><td>Roja. Se deja a babor entrando a puerto.</td></tr>
+            <tr><td><strong>Cardinal Norte C-1</strong></td><td>Cardinal IALA A</td><td class="m-mono">5 m</td><td class="m-mono">VQ (Blanca)</td><td>Destellos muy rápidos continuos (12 h). Pasar al Norte.</td></tr>
+            <tr><td><strong>Mercante Alfa</strong></td><td>Buque a motor</td><td class="m-mono">18 m</td><td class="m-mono">RIPA</td><td>Navega al Este (090°) a 6 kn. Observar luces de costado.</td></tr>
+            <tr><td><strong>Petrolero Bravo</strong></td><td>Buque a motor</td><td class="m-mono">22 m</td><td class="m-mono">RIPA</td><td>Rumbo 225° a 7 kn (aproximación en riesgo de colisión).</td></tr>
+          </tbody>
+        </table>
+        <h3>6.2 Marcas Cardinales IALA (Regla del reloj)</h3>
+        <table>
+          <thead><tr><th>Marca Cardinal</th><th>Reloj</th><th>Ritmo nocturno</th><th>Colores diurnos y significado</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Norte (N)</strong></td><td class="m-mono">12 h</td><td class="m-mono">VQ o Q (Continua)</td><td>Negro arriba, amarillo abajo. Pasar al <strong>Norte</strong>.</td></tr>
+            <tr><td><strong>Este (E)</strong></td><td class="m-mono">3 h</td><td class="m-mono">VQ(3) o Q(3)</td><td>Negro arriba y abajo, banda amarilla central. Pasar al <strong>Este</strong>.</td></tr>
+            <tr><td><strong>Sur (S)</strong></td><td class="m-mono">6 h</td><td class="m-mono">VQ(6)+LFl o Q(6)+LFl</td><td>Amarillo arriba, negro abajo. Pasar al <strong>Sur</strong>.</td></tr>
+            <tr><td><strong>Oeste (W)</strong></td><td class="m-mono">9 h</td><td class="m-mono">VQ(9) o Q(9)</td><td>Amarillo arriba y abajo, banda negra central. Pasar al <strong>Oeste</strong>.</td></tr>
+          </tbody>
+        </table>
+        <h3>6.3 Luces RIPA y riesgo de colisión</h3>
+        <ul>
+          <li><strong>Solo luz roja (babor):</strong> El otro buque cruza de izquierda a derecha; mantén vigilancia.</li>
+          <li><strong>Solo luz verde (estribor):</strong> Viene por tu estribor; <strong>tú debes maniobrar</strong> (caer a estribor para pasar por su popa).</li>
+          <li><strong>Roja y verde simultáneas:</strong> Vuelta encontrada (de frente); ambos caen a estribor.</li>
+          <li><strong>Solo luz blanca de alcance:</strong> Lo alcanzas por popa; el que alcanza debe apartarse.</li>
+          <li><strong>Demora constante:</strong> Si en tiempo acelerado (<span class="m-mono">[x5]</span>) la demora no varía y las milésimas aumentan, hay riesgo real de colisión.</li>
+        </ul>
+
+        <h2>7. Bloque V — Estima, deriva y sextante solar</h2>
+        <p>En la carta verás el vector punteado cian (<span class="m-mono">HDG</span>, proa) frente al vector continuo ámbar (<span class="m-mono">COG</span>, trayectoria real tras sumar viento y corriente). Con 6 kn al Norte (000°) y 2 kn de corriente al Este (090°), el barco deriva 18,4° (<span class="m-mono">COG = 018°</span>, <span class="m-mono">SOG = 6,3 kn</span>); para ir realmente al Norte debes gobernar a <span class="m-mono">HDG ≈ 340°</span>.</p>
+        <p>En <span class="m-mono">[04 SEXTANTE]</span>, enrasa el limbo inferior del Sol con el horizonte (<span class="m-mono">Ha ≈ 35,0°</span>) para hallar la latitud meridiana:</p>
+        <div class="m-formula">z = 90° − Ha &nbsp;&nbsp;|&nbsp;&nbsp; Latitud = z + Dec</div>
+        <div class="m-callout"><strong>Ejemplo por defecto:</strong> Con <span class="m-mono">Ha = 35,0°</span> y <span class="m-mono">Dec = +15,0° N</span>, la distancia cenital es <span class="m-mono">z = 55,0°</span> y la latitud resultante es <span class="m-mono">70,0° N</span>.</div>
+
+        <h2>8. Guía rápida: los 13 objetivos del Tutor Náutico</h2>
+        <table>
+          <thead><tr><th>Paso</th><th>Objetivo</th><th>Acción exacta para validar</th></tr></thead>
+          <tbody>
+            <tr><td class="m-mono">1.1</td><td>Orientación del casco</td><td>Gira la vista a Estribor (075°–105°) y luego a Babor (255°–285°).</td></tr>
+            <tr><td class="m-mono">1.2</td><td>Estabilidad 7x50</td><td>Activa prismáticos (<span class="m-mono">B</span>), Mar ≥ 4 y alterna <span class="m-mono">7x50 / 12x50</span>.</td></tr>
+            <tr><td class="m-mono">2.1</td><td>Enfoque y compás</td><td>Centra <em>Faro Cabo Norte</em>, enfócalo y pulsa <span class="m-mono">REGISTRAR DEMORA</span>.</td></tr>
+            <tr><td class="m-mono">2.2</td><td>Telémetro</td><td>En la calculadora lateral pon <span class="m-mono">H = 30</span> y milésimas &gt; 5.</td></tr>
+            <tr><td class="m-mono">2.3</td><td>Corrección magnética</td><td>Cambia el compás a <span class="m-mono">VERDADERA (Tb)</span>.</td></tr>
+            <tr><td class="m-mono">3.1</td><td>Del horizonte al plano</td><td>En la Carta Náutica usa <span class="m-mono">[COM]</span> arrastrando entre dos puntos.</td></tr>
+            <tr><td class="m-mono">3.2</td><td>Triangulación</td><td>Pulsa <span class="m-mono">OCULTAR BUQUE PROPIO</span>, traza ≥ 2 <span class="m-mono">[LDP]</span> y marca <span class="m-mono">[POS]</span>.</td></tr>
+            <tr><td class="m-mono">3.3</td><td>Enfilación visual</td><td>Alinea visualmente <em>Faro Cabo Norte</em> y <em>Torre Baliza Sur</em> (NNE).</td></tr>
+            <tr><td class="m-mono">4.1</td><td>Identificación nocturna</td><td>Activa <span class="m-mono">[NOCHE]</span> e inicia el cronómetro (<span class="m-mono">T</span>).</td></tr>
+            <tr><td class="m-mono">4.2</td><td>Balizamiento IALA</td><td>Apunta a E-1, B-2 o C-1 y pulsa <span class="m-mono">REGISTRAR DEMORA</span>.</td></tr>
+            <tr><td class="m-mono">4.3</td><td>Luces RIPA y tráfico</td><td>En <span class="m-mono">[CREPÚSCULO]</span> o <span class="m-mono">[NOCHE]</span> centra a <em>Mercante Alfa</em> o <em>Petrolero Bravo</em>.</td></tr>
+            <tr><td class="m-mono">5.1</td><td>Estima y deriva</td><td>Sube velocidad ≥ 2 kn y corriente ≥ 1 kn.</td></tr>
+            <tr><td class="m-mono">5.2</td><td>Sextante solar</td><td>Abre <span class="m-mono">[04 SEXTANTE]</span> y enrasa el Sol cerca de 35,0°.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>9. Glosario náutico esencial</h2>
+        <table>
+          <thead><tr><th>Término</th><th>Definición operativa</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Abatimiento</strong></td><td>Desviación lateral por acción del viento sobre el casco.</td></tr>
+            <tr><td><strong>Babor / Estribor</strong></td><td>Costado izquierdo (rojo) y derecho (verde) mirando a proa.</td></tr>
+            <tr><td><strong>COG / SOG</strong></td><td>Rumbo y velocidad efectivos sobre el fondo.</td></tr>
+            <tr><td><strong>Corrección Total (CT)</strong></td><td>Suma algebraica de declinación magnética y desvío (<span class="m-mono">Dm + Δ</span>).</td></tr>
+            <tr><td><strong>Declinación magnética</strong></td><td>Ángulo entre el Norte Geográfico y el Norte Magnético.</td></tr>
+            <tr><td><strong>Declinación solar (Dec)</strong></td><td>Latitud donde el Sol está en el cenit (−23,5° a +23,5°).</td></tr>
+            <tr><td><strong>Demora (Tb / Cb)</strong></td><td>Ángulo horario desde el Norte hasta un objeto.</td></tr>
+            <tr><td><strong>Deriva</strong></td><td>Desplazamiento del barco provocado por la corriente marina.</td></tr>
+            <tr><td><strong>Desvío (Δ)</strong></td><td>Error propio del compás por masas metálicas del barco.</td></tr>
+            <tr><td><strong>Distancia cenital (z)</strong></td><td>Ángulo entre el cenit y un astro (<span class="m-mono">90° − Ha</span>).</td></tr>
+            <tr><td><strong>Enfilación</strong></td><td>Alineación visual de dos objetos fijos conocidos.</td></tr>
+            <tr><td><strong>Estima</strong></td><td>Cálculo de posición por rumbo, velocidad, tiempo y derivas.</td></tr>
+            <tr><td><strong>HDG</strong></td><td>Rumbo de proa (dirección a la que apunta el casco).</td></tr>
+            <tr><td><strong>LDP</strong></td><td>Línea de Posición trazada en la carta.</td></tr>
+            <tr><td><strong>Marcación (Rb)</strong></td><td>Ángulo desde la proa hasta un objeto observado.</td></tr>
+            <tr><td><strong>Milésima (mil)</strong></td><td>Unidad angular óptica (1 m a 1.000 m de distancia).</td></tr>
+            <tr><td><strong>Milla náutica (NM)</strong></td><td>1 minuto de meridiano = 1.852 metros exactos.</td></tr>
+            <tr><td><strong>Nudo (kn)</strong></td><td>Velocidad de 1 milla náutica por hora (1,852 km/h).</td></tr>
+            <tr><td><strong>Triángulo de incertidumbre</strong></td><td>Área formada al cruzar tres LDP con pequeños errores.</td></tr>
+            <tr><td><strong>Visión escotópica</strong></td><td>Adaptación ocular a la oscuridad preservada con luz roja.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Anexo — Ejercicios prácticos de entrenamiento</h2>
+        <ol>
+          <li><strong>Práctica 1 (Calibración de telémetro):</strong> De día y con velocidad 0 kn, mide en milésimas <em>Faro Cabo Norte</em> (30 m), <em>Faro Punta Oeste</em> (24 m) y <em>Torre Baliza Sur</em> (42 m), calcula sus distancias y compruébalas en la carta con <span class="m-mono">[COM]</span>.</li>
+          <li><strong>Práctica 2 (Triangulación con niebla):</strong> Fija niebla al 40%, abre <span class="m-mono">[03 DIVIDIDA]</span>, oculta el buque propio, traza 3 <span class="m-mono">[LDP]</span> en modo <span class="m-mono">Tb</span> y verifica el error con <span class="m-mono">[POS]</span>.</li>
+          <li><strong>Práctica 3 (Guardia nocturna):</strong> En <span class="m-mono">[NOCHE]</span> y sin mirar la carta, identifica con cronómetro (<span class="m-mono">T</span>) los patrones <span class="m-mono">Fl(2) 8s</span>, <span class="m-mono">Occ 5s</span> y <span class="m-mono">VQ</span>, y analiza las luces RIPA del tráfico en <span class="m-mono">[x5]</span>.</li>
+          <li><strong>Práctica 4 (Compensación de deriva):</strong> A 6,0 kn rumbo 000° con corriente 090° a 2,0 kn, ajusta <span class="m-mono">HDG</span> hacia el Oeste hasta que <span class="m-mono">COG</span> marque exactamente 000°.</li>
+          <li><strong>Práctica 5 (Latitud estacional):</strong> En <span class="m-mono">[04 SEXTANTE]</span> a <span class="m-mono">Ha = 35,0°</span>, calcula la latitud para <span class="m-mono">Dec = 0,0°</span>, <span class="m-mono">+23,5°</span> y <span class="m-mono">−23,5°</span>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden font-mono text-xs bg-[#0D141C] border border-[var(--accent)] hud-accent px-3 py-2 rounded-sm shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // ESTADO ÚNICO DEL SIMULADOR (simState)
+    // =========================================================================
+    const NM_TO_METERS = 1852;
+    const simState = {
+      time: { scale: 1, elapsedSec: 0, cycle: 'day' },
+      boat: {
+        x: 0, y: 0,
+        heading: 0,
+        speedKnots: 0,
+        cog: 0, sog: 0,
+        roll: 0, pitch: 0,
+        seaState: 2,
+        windDir: 90, windSpeed: 0,
+        currentDir: 90, currentSpeed: 0
+      },
+      camera: { absBearing: 0 },
+      optics: {
+        binocularsActive: false,
+        zoom: 7,
+        focus: 50,
+        showTrueNorth: false,
+        magneticVariation: -3,
+        deviation: 1,
+        fogDensity: 0
+      },
+      environment: [
+        { id: 'faro_norte', type: 'lighthouse', name: 'Faro Cabo Norte', x: 0.4, y: -1.6, heightMeters: 30, lightPattern: 'Fl(2) 8s', color: '#FFFFFF' },
+        { id: 'faro_oeste', type: 'lighthouse', name: 'Faro Punta Oeste', x: -1.8, y: -1.2, heightMeters: 24, lightPattern: 'Occ 5s', color: '#FFFFFF' },
+        { id: 'torre_enfilacion', type: 'tower', name: 'Torre Baliza Sur', x: 0.6, y: -2.4, heightMeters: 42, lightPattern: 'F', color: '#FFB300' },
+        { id: 'boya_este', type: 'buoy_lateral', side: 'starboard', name: 'Boya Estribor E-1', x: 0.8, y: -0.9, heightMeters: 4, lightPattern: 'Fl G 4s' },
+        { id: 'boya_babor', type: 'buoy_lateral', side: 'port', name: 'Boya Babor B-2', x: -0.4, y: -0.9, heightMeters: 4, lightPattern: 'Fl R 4s' },
+        { id: 'cardinal_n', type: 'buoy_cardinal', cardinal: 'N', name: 'Cardinal Norte C-1', x: -0.9, y: -1.8, heightMeters: 5, lightPattern: 'VQ' },
+        { id: 'buque_01', type: 'ship', name: 'Mercante Alfa', x: -1.5, y: -2.2, heightMeters: 18, heading: 90, speedKnots: 6 },
+        { id: 'buque_colision', type: 'ship', name: 'Petrolero Bravo', x: 1.8, y: -1.8, heightMeters: 22, heading: 225, speedKnots: 7 }
+      ],
+      tools: {
+        activeView: 'viewport',
+        chartTool: 'cur',
+        chartHideOwnShip: false,
+        chartPanX: 0, chartPanY: -1.0, chartScale: 135,
+        chartLines: [],
+        estimatedPos: null,
+        compassDrag: null,
+        stopwatchRunning: false,
+        stopwatchMs: 0,
+        loggedBearings: []
+      },
+      tutorial: {
+        stepIndex: 0,
+        completed: {},
+        flags: {
+          sawStarboard: false,
+          sawPort: false,
+          used7x: false,
+          used12x: false,
+          usedCompassTool: false,
+          usedStopwatchNight: false
+        }
+      },
+      sextant: { angle: 45.0, dec: 15.0, filter: 65 }
+    };
+
+    // =========================================================================
+    // FUNCIONES MATEMÁTICAS Y NÁUTICAS
+    // =========================================================================
+    const norm360 = (deg) => ((deg % 360) + 360) % 360;
+    const fmt3 = (deg) => String(Math.round(norm360(deg)) % 360).padStart(3, '0') + '°';
+    const angleDiff = (a, b) => ((b - a + 540) % 360) - 180;
+    const getCT = () => simState.optics.magneticVariation + simState.optics.deviation;
+
+    function getTargetMetrics(obj) {
+      const dx = obj.x - simState.boat.x;
+      const dy = obj.y - simState.boat.y;
+      const dNm = Math.hypot(dx, dy);
+      const dM = Math.max(10, dNm * NM_TO_METERS);
+      const tb = norm360(Math.atan2(dx, -dy) * 180 / Math.PI);
+      const cb = norm360(tb - getCT());
+      const rb = norm360(tb - simState.boat.heading);
+      const mils = (obj.heightMeters * 1000) / dM;
+      const optFocus = Math.max(10, Math.min(95, 10 + dNm * 28));
+      return { dx, dy, dNm, dM, tb, cb, rb, mils, optFocus };
+    }
+
+    function getLightIntensity(obj, tSec) {
+      if (!obj.lightPattern) return 0;
+      if (obj.lightPattern === 'Fl(2) 8s') {
+        const p = tSec % 8;
+        return (p < 0.45 || (p >= 1.2 && p < 1.65)) ? 1 : 0;
+      }
+      if (obj.lightPattern === 'Occ 5s') return ((tSec % 5) < 4.0) ? 1 : 0;
+      if (obj.lightPattern === 'VQ') return ((tSec % 0.6) < 0.25) ? 1 : 0;
+      if (obj.lightPattern.startsWith('Fl ')) return ((tSec % 4) < 0.5) ? 1 : 0;
+      if (obj.lightPattern === 'F') return 0.7;
+      return 0;
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.borderColor = isError ? '#FF2A2A' : 'var(--accent)';
+      el.style.color = isError ? '#FF2A2A' : 'var(--accent)';
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================================
+    // BOTÓN INTELIGENTE MANUAL PDF (GITHUB PAGES + VISTA PREVIA CANVAS)
+    // =========================================================================
+    const manualModal = document.getElementById('manualModal');
+
+    async function openManualSmart() {
+      const isHostedWeb = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+        && !window.location.hostname.includes('googleusercontent')
+        && !window.location.hostname.includes('usercontent')
+        && window.location.href !== 'about:srcdoc';
+
+      if (isHostedWeb) {
+        try {
+          const res = await fetch('./manual_sim_nav_7x50.pdf', { method: 'HEAD' });
+          const ctype = (res.headers.get('content-type') || '').toLowerCase();
+          if (res.ok && (ctype.includes('pdf') || ctype.includes('octet-stream'))) {
+            window.open('./manual_sim_nav_7x50.pdf', '_blank', 'noopener,noreferrer');
+            return;
+          }
+        } catch (_) {
+          // Respaldo automático al visor interno si el archivo externo no existe
+        }
+      }
+      manualModal.classList.remove('hidden');
+    }
+
+    document.getElementById('btnManualPdf').addEventListener('click', openManualSmart);
+    document.getElementById('btnCloseManual').addEventListener('click', () => manualModal.classList.add('hidden'));
+    document.getElementById('btnPrintManual').addEventListener('click', () => window.print());
+    manualModal.addEventListener('click', (e) => {
+      if (e.target === manualModal) manualModal.classList.add('hidden');
+    });
+
+    // =========================================================================
+    // SISTEMA DE MEDALLA PNG (CHUNKS tEXt + CRC32)
+    // =========================================================================
+    const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+    const PNG_TEXT_KEY = 'SIMNAV_STATE';
+
+    const CRC32_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) {
+          c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        }
+        table[i] = c >>> 0;
+      }
+      return table;
+    })();
+
+    function crc32(bytes) {
+      let crc = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+      }
+      return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function getNavalRank(completedCount) {
+      if (completedCount >= 12) return 'COMANDANTE NAVAL';
+      if (completedCount >= 9) return 'CAPITÁN DE CORBETA';
+      if (completedCount >= 6) return 'OFICIAL DE DERROTA';
+      if (completedCount >= 3) return 'GUARDIAMARINA';
+      return 'GRUMETE';
+    }
+
+    function renderMedalCanvas() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 600;
+      canvas.height = 600;
+      const ctx = canvas.getContext('2d');
+      const cx = 300, cy = 300;
+      const doneCount = Object.keys(simState.tutorial.completed).length;
+      const rank = getNavalRank(doneCount);
+      const nowStr = new Date().toLocaleDateString('es-ES', { year: 'numeric', month: '2-digit', day: '2-digit' });
+
+      ctx.fillStyle = '#070B10';
+      ctx.fillRect(0, 0, 600, 600);
+
+      ctx.strokeStyle = '#1E2D3D';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, 564, 564);
+
+      ctx.strokeStyle = '#00E5FF';
+      ctx.lineWidth = 3;
+      const corner = 24;
+      [[18, 18, 1, 1], [582, 18, -1, 1], [18, 582, 1, -1], [582, 582, -1, -1]].forEach(([x, y, dx, dy]) => {
+        ctx.beginPath();
+        ctx.moveTo(x, y + dy * corner);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + dx * corner, y);
+        ctx.stroke();
+      });
+
+      const grad = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
+      grad.addColorStop(0, '#102130');
+      grad.addColorStop(1, '#070B10');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(cx, cy, 225, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = '#1E2D3D';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 225, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#00E5FF';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, 195, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,229,255,0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, 155, 0, Math.PI * 2); ctx.stroke();
+
+      for (let deg = 0; deg < 360; deg += 5) {
+        const rad = (deg - 90) * Math.PI / 180;
+        const r1 = deg % 30 === 0 ? 195 : (deg % 10 === 0 ? 204 : 212);
+        const r2 = 222;
+        ctx.strokeStyle = deg % 90 === 0 ? '#FFB300' : (deg % 30 === 0 ? '#00E5FF' : '#2C4257');
+        ctx.lineWidth = deg % 30 === 0 ? 2 : 1;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * r1, cy + Math.sin(rad) * r1);
+        ctx.lineTo(cx + Math.cos(rad) * r2, cy + Math.sin(rad) * r2);
+        ctx.stroke();
+      }
+
+      ctx.font = 'bold 16px JetBrains Mono, monospace';
+      ctx.fillStyle = '#FFB300';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N', cx, cy - 175);
+      ctx.fillText('E', cx + 175, cy);
+      ctx.fillText('S', cx, cy + 175);
+      ctx.fillText('W', cx - 175, cy);
+
+      ctx.strokeStyle = 'rgba(57,255,20,0.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 110, cy); ctx.lineTo(cx + 110, cy);
+      ctx.moveTo(cx, cy - 110); ctx.lineTo(cx, cy + 110);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#00E5FF';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy - 52, 11, 0, Math.PI * 2);
+      ctx.moveTo(cx, cy - 41); ctx.lineTo(cx, cy + 46);
+      ctx.moveTo(cx - 26, cy - 22); ctx.lineTo(cx + 26, cy - 22);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy + 12, 42, 0.22 * Math.PI, 0.78 * Math.PI);
+      ctx.stroke();
+
+      ctx.fillStyle = '#00E5FF';
+      ctx.font = 'bold 15px JetBrains Mono, monospace';
+      ctx.fillText('SIM-NAV 7x50 // INSIGNIA DE DERROTA', cx, 46);
+
+      ctx.fillStyle = '#39FF14';
+      ctx.font = 'bold 22px JetBrains Mono, monospace';
+      ctx.fillText(rank, cx, 502);
+
+      ctx.fillStyle = '#E2ECF5';
+      ctx.font = '13px JetBrains Mono, monospace';
+      ctx.fillText(
+        `OBJETIVOS: ${doneCount}/13  •  HDG: ${fmt3(simState.boat.heading)}  •  POS: (${simState.boat.x.toFixed(2)}, ${simState.boat.y.toFixed(2)}) NM`,
+        cx, 534
+      );
+      ctx.fillStyle = '#7F96AD';
+      ctx.font = '11px JetBrains Mono, monospace';
+      ctx.fillText(`FECHA: ${nowStr}  //  DATOS DE PARTIDA INCRUSTADOS EN PNG [tEXt]`, cx, 560);
+
+      return canvas;
+    }
+
+    function injectPngTextChunk(pngBytes, key, textValue) {
+      const encoder = new TextEncoder();
+      const keyBytes = encoder.encode(key);
+      const valBytes = encoder.encode(textValue);
+      const dataLen = keyBytes.length + 1 + valBytes.length;
+
+      const chunk = new Uint8Array(12 + dataLen);
+      const view = new DataView(chunk.buffer);
+      view.setUint32(0, dataLen, false);
+      chunk[4] = 0x74; chunk[5] = 0x45; chunk[6] = 0x58; chunk[7] = 0x74;
+      chunk.set(keyBytes, 8);
+      chunk[8 + keyBytes.length] = 0;
+      chunk.set(valBytes, 8 + keyBytes.length + 1);
+      const crcVal = crc32(chunk.subarray(4, 8 + dataLen));
+      view.setUint32(8 + dataLen, crcVal, false);
+
+      const srcView = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength);
+      let offset = 8;
+      let iendOffset = -1;
+      while (offset + 12 <= pngBytes.length) {
+        const len = srcView.getUint32(offset, false);
+        const type = String.fromCharCode(
+          pngBytes[offset + 4], pngBytes[offset + 5], pngBytes[offset + 6], pngBytes[offset + 7]
+        );
+        if (type === 'IEND') {
+          iendOffset = offset;
+          break;
+        }
+        offset += 12 + len;
+      }
+      if (iendOffset === -1) throw new Error('Chunk IEND no encontrado en el PNG.');
+
+      const out = new Uint8Array(pngBytes.length + chunk.length);
+      out.set(pngBytes.subarray(0, iendOffset), 0);
+      out.set(chunk, iendOffset);
+      out.set(pngBytes.subarray(iendOffset), iendOffset + chunk.length);
+      return out;
+    }
+
+    function extractPngTextChunk(arrayBuffer, targetKey) {
+      const bytes = new Uint8Array(arrayBuffer);
+      if (bytes.length < 8) throw new Error('Archivo demasiado pequeño.');
+      for (let i = 0; i < 8; i++) {
+        if (bytes[i] !== PNG_SIGNATURE[i]) throw new Error('El archivo no es un PNG válido.');
+      }
+      const view = new DataView(arrayBuffer);
+      const decoder = new TextDecoder('utf-8');
+      let offset = 8;
+      while (offset + 12 <= bytes.length) {
+        const len = view.getUint32(offset, false);
+        const type = String.fromCharCode(
+          bytes[offset + 4], bytes[offset + 5], bytes[offset + 6], bytes[offset + 7]
+        );
+        if (type === 'tEXt') {
+          const data = bytes.subarray(offset + 8, offset + 8 + len);
+          const nullIdx = data.indexOf(0);
+          if (nullIdx !== -1) {
+            const key = decoder.decode(data.subarray(0, nullIdx));
+            if (key === targetKey) {
+              return decoder.decode(data.subarray(nullIdx + 1));
+            }
+          }
+        }
+        if (type === 'IEND') break;
+        offset += 12 + len;
+      }
+      return null;
+    }
+
+    async function saveMedalPNG() {
+      try {
+        const canvas = renderMedalCanvas();
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        const rawBytes = new Uint8Array(await blob.arrayBuffer());
+        const jsonPayload = JSON.stringify(simState);
+        const finalBytes = injectPngTextChunk(rawBytes, PNG_TEXT_KEY, jsonPayload);
+
+        const outBlob = new Blob([finalBytes], { type: 'image/png' });
+        const url = URL.createObjectURL(outBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'medalla_sim_nav_7x50.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('MEDALLA GUARDADA: medalla_sim_nav_7x50.png');
+      } catch (err) {
+        showToast('ERROR AL GENERAR LA MEDALLA PNG', true);
+      }
+    }
+
+    function applyLoadedState(loaded) {
+      if (!loaded || !loaded.boat || !loaded.optics || !loaded.tools || !loaded.tutorial) {
+        throw new Error('Estructura de datos incompatible.');
+      }
+      Object.assign(simState.time, loaded.time || {});
+      Object.assign(simState.boat, loaded.boat);
+      Object.assign(simState.camera, loaded.camera || {});
+      Object.assign(simState.optics, loaded.optics);
+      if (Array.isArray(loaded.environment)) simState.environment = loaded.environment;
+      Object.assign(simState.tools, loaded.tools);
+      Object.assign(simState.tutorial, loaded.tutorial);
+      if (loaded.sextant) Object.assign(simState.sextant, loaded.sextant);
+
+      syncAllUIFromState();
+    }
+
+    function syncAllUIFromState() {
+      setActiveView(simState.tools.activeView || 'viewport');
+      document.querySelectorAll('[data-cycle]').forEach(b => b.classList.toggle('active', b.dataset.cycle === simState.time.cycle));
+      document.body.classList.toggle('night-mode', simState.time.cycle === 'night');
+      document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', Number(b.dataset.speed) === simState.time.scale));
+      btnBino.classList.toggle('active', simState.optics.binocularsActive);
+      btnBino.textContent = `[B] PRISMÁTICOS: ${simState.optics.binocularsActive ? 'ON' : 'OFF'}`;
+      document.getElementById('btnZoom').textContent = `${simState.optics.zoom}x50`;
+      const btnNorth = document.getElementById('btnNorthMode');
+      btnNorth.textContent = simState.optics.showTrueNorth ? 'COMPÁS: VERDADERA (Tb)' : 'COMPÁS: AGUJA (Cb)';
+      btnNorth.classList.toggle('active', simState.optics.showTrueNorth);
+      document.getElementById('focusSlider').value = simState.optics.focus;
+      document.getElementById('focusVal').textContent = simState.optics.focus;
+
+      document.getElementById('seaStateSlider').value = simState.boat.seaState;
+      document.getElementById('seaStateVal').textContent = simState.boat.seaState;
+      document.getElementById('fogSlider').value = simState.optics.fogDensity;
+      document.getElementById('fogVal').textContent = simState.optics.fogDensity + '%';
+      document.getElementById('hdgSlider').value = simState.boat.heading;
+      document.getElementById('hdgVal').textContent = fmt3(simState.boat.heading);
+      document.getElementById('spdSlider').value = simState.boat.speedKnots;
+      document.getElementById('spdVal').textContent = simState.boat.speedKnots.toFixed(1);
+      document.getElementById('windDirSlider').value = simState.boat.windDir;
+      document.getElementById('windDirVal').textContent = fmt3(simState.boat.windDir);
+      document.getElementById('windSpdSlider').value = simState.boat.windSpeed;
+      document.getElementById('windSpdVal').textContent = simState.boat.windSpeed;
+      document.getElementById('currDirSlider').value = simState.boat.currentDir;
+      document.getElementById('currDirVal').textContent = fmt3(simState.boat.currentDir);
+      document.getElementById('currSpdSlider').value = simState.boat.currentSpeed;
+      document.getElementById('currSpdVal').textContent = simState.boat.currentSpeed.toFixed(1);
+
+      document.getElementById('btnHideShip').classList.toggle('active', simState.tools.chartHideOwnShip);
+      document.querySelectorAll('[data-ctool]').forEach(b => b.classList.toggle('active', b.dataset.ctool === simState.tools.chartTool));
+
+      document.getElementById('sexAngleSlider').value = simState.sextant.angle;
+      document.getElementById('sexDecInput').value = simState.sextant.dec;
+      document.getElementById('sexFilterSlider').value = simState.sextant.filter;
+      updateSextantCalc();
+
+      renderLogbook();
+      updateTutorUI();
+    }
+
+    document.getElementById('btnSaveMedal').addEventListener('click', saveMedalPNG);
+    document.getElementById('btnLoadMedal').addEventListener('click', () => {
+      document.getElementById('medalFileInput').value = '';
+      document.getElementById('medalFileInput').click();
+    });
+    document.getElementById('medalFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const buffer = await file.arrayBuffer();
+        const jsonStr = extractPngTextChunk(buffer, PNG_TEXT_KEY);
+        if (!jsonStr) {
+          showToast('LA IMAGEN NO CONTIENE DATOS DE SIM-NAV 7x50', true);
+          return;
+        }
+        const parsed = JSON.parse(jsonStr);
+        applyLoadedState(parsed);
+        const done = Object.keys(simState.tutorial.completed).length;
+        showToast(`MEDALLA CARGADA // ${getNavalRank(done)} (${done}/13)`);
+      } catch (err) {
+        showToast('ERROR: ARCHIVO PNG INVÁLIDO O DAÑADO', true);
+      }
+    });
+
+    // =========================================================================
+    // DEFINICIÓN DEL TUTOR NÁUTICO (BLOQUES I A V — 13 PASOS)
+    // =========================================================================
+    const TUTORIAL_STEPS = [
+      {
+        id: '1.1', block: 'BLOQUE I', title: '1.1 ORIENTACIÓN DEL CASCO',
+        desc: 'En un barco miramos siempre respecto a nuestra proa (000°). Gira la vista (arrastra o ←/→) hacia ESTRIBOR (derecha, ~090°) y luego hacia BABOR (izquierda, ~270°).',
+        check: () => simState.tutorial.flags.sawStarboard && simState.tutorial.flags.sawPort
+      },
+      {
+        id: '1.2', block: 'BLOQUE I', title: '1.2 AUMENTOS Y ESTABILIDAD 7x50',
+        desc: 'Los prismáticos marinos son 7x50 porque más aumentos amplifican el cabeceo del barco. Activa los prismáticos [B], sube el Estado de la Mar a ≥ 4 y alterna entre 7x y 12x.',
+        check: () => simState.optics.binocularsActive && simState.boat.seaState >= 4 && simState.tutorial.flags.used7x && simState.tutorial.flags.used12x
+      },
+      {
+        id: '2.1', block: 'BLOQUE II', title: '2.1 ENFOQUE Y LECTURA DE COMPÁS',
+        desc: 'Localiza el Faro Cabo Norte con los prismáticos, ajusta el deslizador de enfoque hasta verlo nítido y pulsa "REGISTRAR DEMORA".',
+        check: () => simState.tools.loggedBearings.some(l => l.targetId === 'faro_norte')
+      },
+      {
+        id: '2.2', block: 'BLOQUE II', title: '2.2 TELÉMETRO ESTADIMÉTRICO',
+        desc: 'Con la retícula en milésimas (mils) y la altura conocida del faro (30 m), usa la calculadora lateral D = (H × 1000) / m. Introduce un valor de mils > 5.',
+        check: () => parseFloat(document.getElementById('calcH').value) === 30 && parseFloat(document.getElementById('calcM').value) > 5
+      },
+      {
+        id: '2.3', block: 'BLOQUE II', title: '2.3 CORRECCIÓN MAGNÉTICA',
+        desc: 'El compás magnético lee Demora de Aguja (Cb). Cambia el selector a "COMPÁS: VERDADERA (Tb)" para aplicar declinación (-3°) y desvío (+1°), CT = -2°.',
+        check: () => simState.optics.showTrueNorth
+      },
+      {
+        id: '3.1', block: 'BLOQUE III', title: '3.1 DEL HORIZONTE AL PLANO',
+        desc: 'Cambia a [02 CARTA NÁUTICA] o [03 DIVIDIDA], selecciona el compás de puntas [COM] y arrastra entre el barco y un faro para medir la distancia en millas náuticas.',
+        check: () => simState.tutorial.flags.usedCompassTool
+      },
+      {
+        id: '3.2', block: 'BLOQUE III', title: '3.2 TRIANGULACIÓN POR DEMORAS',
+        desc: 'Pulsa "OCULTAR BUQUE PROPIO" en la carta, traza líneas de posición [LDP] de al menos 2 objetos distintos y marca tu posición estimada con [POS].',
+        check: () => simState.tools.chartHideOwnShip && simState.tools.chartLines.length >= 2 && simState.tools.estimatedPos !== null
+      },
+      {
+        id: '3.3', block: 'BLOQUE III', title: '3.3 ENFILACIÓN VISUAL',
+        desc: 'Cuando dos objetos conocidos se alinean en el visor, estás sobre su línea exacta. Gira la vista hasta alinear visualmente Faro Cabo Norte y Torre Baliza Sur.',
+        check: () => {
+          const a = getTargetMetrics(simState.environment.find(e => e.id === 'faro_norte')).tb;
+          const b = getTargetMetrics(simState.environment.find(e => e.id === 'torre_enfilacion')).tb;
+          return Math.abs(angleDiff(simState.camera.absBearing, a)) < 10 && Math.abs(angleDiff(simState.camera.absBearing, b)) < 12;
+        }
+      },
+      {
+        id: '4.1', block: 'BLOQUE IV', title: '4.1 IDENTIFICACIÓN NOCTURNA',
+        desc: 'Activa el modo [NOCHE] (iluminación roja escotópica) e inicia el cronómetro [T] para medir el patrón Fl(2) 8s del Faro Cabo Norte.',
+        check: () => simState.time.cycle === 'night' && simState.tutorial.flags.usedStopwatchNight
+      },
+      {
+        id: '4.2', block: 'BLOQUE IV', title: '4.2 BALIZAMIENTO IALA (REGIÓN A)',
+        desc: 'En modo nocturno o diurno, observa una de las boyas laterales (roja babor B-2 / verde estribor E-1) o la Cardinal Norte C-1 y registra su demora.',
+        check: () => simState.tools.loggedBearings.some(l => l.targetId === 'boya_este' || l.targetId === 'boya_babor' || l.targetId === 'cardinal_n')
+      },
+      {
+        id: '4.3', block: 'BLOQUE IV', title: '4.3 LUCES RIPA Y TRÁFICO',
+        desc: 'Localiza el Mercante Alfa o el Petrolero Bravo con los prismáticos en modo [NOCHE] o [CREPÚSCULO] y observa el color de sus luces de navegación (roja babor / verde estribor).',
+        check: () => {
+          const s1 = getTargetMetrics(simState.environment.find(e => e.id === 'buque_01'));
+          const s2 = getTargetMetrics(simState.environment.find(e => e.id === 'buque_colision'));
+          return simState.time.cycle !== 'day' && (Math.abs(angleDiff(simState.camera.absBearing, s1.tb)) < 12 || Math.abs(angleDiff(simState.camera.absBearing, s2.tb)) < 12);
+        }
+      },
+      {
+        id: '5.1', block: 'BLOQUE V', title: '5.1 ESTIMA, VIENTO Y DERIVA',
+        desc: 'Sube la velocidad del barco (≥ 2 kn) y añade una corriente lateral (≥ 1 kn). Observa en la carta la diferencia entre el vector HDG (punteado cian) y COG (ámbar).',
+        check: () => simState.boat.speedKnots >= 2 && simState.boat.currentSpeed >= 1
+      },
+      {
+        id: '5.2', block: 'BLOQUE V', title: '5.2 SEXTANTE SOLAR',
+        desc: 'Abre la pestaña [04 SEXTANTE], ajusta la altura angular del Sol hasta hacerla tangente al horizonte (~35.0°) y comprueba el cálculo de latitud meridiana (z + Dec).',
+        check: () => simState.tools.activeView === 'sextant' && Math.abs(simState.sextant.angle - 35) < 5
+      }
+    ];
+
+    function updateTutorUI() {
+      const step = TUTORIAL_STEPS[simState.tutorial.stepIndex];
+      const isDone = !!simState.tutorial.completed[step.id];
+      document.getElementById('tutorBlockBadge').textContent = step.block;
+      document.getElementById('tutorTitle').textContent = step.title;
+      document.getElementById('tutorDesc').textContent = step.desc;
+      const doneCount = Object.keys(simState.tutorial.completed).length;
+      document.getElementById('tutorProgress').textContent = `${doneCount}/${TUTORIAL_STEPS.length} COMPLETADOS`;
+      const stEl = document.getElementById('tutorStatus');
+      if (isDone) {
+        stEl.textContent = '✓ COMPLETADO';
+        stEl.style.borderColor = '#39FF14';
+        stEl.style.color = '#39FF14';
+      } else {
+        stEl.textContent = 'PENDIENTE';
+        stEl.style.borderColor = 'var(--border-color)';
+        stEl.style.color = 'var(--text-dim)';
+      }
+    }
+
+    function evaluateTutorial() {
+      const step = TUTORIAL_STEPS[simState.tutorial.stepIndex];
+      if (!simState.tutorial.completed[step.id] && step.check()) {
+        simState.tutorial.completed[step.id] = true;
+        showToast(`OBJETIVO CUMPLIDO: ${step.title}`);
+        updateTutorUI();
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO 01: VISOR 360° Y PRISMÁTICOS 7x50
+    // =========================================================================
+    const viewportCanvas = document.getElementById('viewportCanvas');
+    const vCtx = viewportCanvas.getContext('2d');
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (rect.width === 0 || rect.height === 0) return { w: 0, h: 0 };
+      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { w: rect.width, h: rect.height };
+    }
+
+    function getCenteredTarget() {
+      let best = null;
+      let minDiff = 8;
+      for (const obj of simState.environment) {
+        const m = getTargetMetrics(obj);
+        const diff = Math.abs(angleDiff(simState.camera.absBearing, m.tb));
+        if (diff < minDiff) {
+          minDiff = diff;
+          best = { obj, metrics: m, diff };
+        }
+      }
+      return best;
+    }
+
+    function drawViewport() {
+      const { w, h } = resizeCanvas(viewportCanvas);
+      if (!w || !h) return;
+
+      const isNight = simState.time.cycle === 'night';
+      const isDusk = simState.time.cycle === 'dusk';
+      const bino = simState.optics.binocularsActive;
+      const fovDeg = bino ? (simState.optics.zoom === 12 ? 5.5 : 8.5) : 60;
+      const pxPerDeg = w / fovDeg;
+
+      const amp = simState.boat.seaState * (bino ? (simState.optics.zoom === 12 ? 3.5 : 1.0) : 0.35);
+      const t = simState.time.elapsedSec;
+      const rollOff = Math.sin(t * 1.4) * amp * 2.2;
+      const pitchOff = Math.cos(t * 1.9) * amp * 1.8;
+      const horizonY = h * 0.52 + pitchOff;
+
+      const centered = getCenteredTarget();
+      const optFocus = centered ? centered.metrics.optFocus : 65;
+      const blurPx = bino ? Math.abs(simState.optics.focus - optFocus) * 0.12 : 0;
+
+      vCtx.save();
+      if (blurPx > 0.3) vCtx.filter = `blur(${blurPx.toFixed(1)}px)`;
+
+      const skyGrad = vCtx.createLinearGradient(0, 0, 0, horizonY);
+      if (isNight) {
+        skyGrad.addColorStop(0, '#020408'); skyGrad.addColorStop(1, '#081018');
+      } else if (isDusk) {
+        skyGrad.addColorStop(0, '#0C1628'); skyGrad.addColorStop(0.7, '#2A2238'); skyGrad.addColorStop(1, '#6B3E2E');
+      } else {
+        skyGrad.addColorStop(0, '#0B1E30'); skyGrad.addColorStop(1, '#1F4A66');
+      }
+      vCtx.fillStyle = skyGrad;
+      vCtx.fillRect(0, 0, w, Math.max(0, horizonY));
+
+      const seaGrad = vCtx.createLinearGradient(0, horizonY, 0, h);
+      if (isNight) {
+        seaGrad.addColorStop(0, '#03080E'); seaGrad.addColorStop(1, '#010305');
+      } else if (isDusk) {
+        seaGrad.addColorStop(0, '#101D2A'); seaGrad.addColorStop(1, '#060B12');
+      } else {
+        seaGrad.addColorStop(0, '#0E3147'); seaGrad.addColorStop(1, '#061521');
+      }
+      vCtx.fillStyle = seaGrad;
+      vCtx.fillRect(0, horizonY, w, h - horizonY);
+
+      vCtx.beginPath();
+      let started = false;
+      for (let ang = 285; ang <= 425; ang += 3) {
+        const diff = angleDiff(simState.camera.absBearing, norm360(ang));
+        const sx = w / 2 + diff * pxPerDeg;
+        const elev = (Math.sin(ang * 0.14) * 14 + Math.cos(ang * 0.08) * 18 + 26) * (bino ? 2.1 : 1);
+        const sy = horizonY - Math.max(2, elev);
+        if (!started) { vCtx.moveTo(sx, horizonY); started = true; }
+        vCtx.lineTo(sx, sy);
+      }
+      vCtx.lineTo(w + 200, horizonY);
+      vCtx.closePath();
+      vCtx.fillStyle = isNight ? '#05080D' : (isDusk ? '#161B26' : '#122633');
+      vCtx.fill();
+
+      vCtx.strokeStyle = isNight ? 'rgba(40,60,80,0.18)' : 'rgba(130,200,235,0.18)';
+      vCtx.lineWidth = 1;
+      for (let row = 0; row < 6; row++) {
+        const y = horizonY + 12 + row * ((h - horizonY) / 6.5);
+        vCtx.beginPath();
+        for (let x = 0; x <= w; x += 28) {
+          const wave = Math.sin(x * 0.025 + t * (1.5 + row * 0.2) + row) * (1.5 + simState.boat.seaState * 0.8);
+          if (x === 0) vCtx.moveTo(x, y + wave);
+          else vCtx.lineTo(x, y + wave);
+        }
+        vCtx.stroke();
+      }
+
+      const sorted = [...simState.environment].map(o => ({ o, m: getTargetMetrics(o) })).sort((a, b) => b.m.dNm - a.m.dNm);
+      for (const { o, m } of sorted) {
+        const diff = angleDiff(simState.camera.absBearing, m.tb);
+        if (Math.abs(diff) > fovDeg * 0.75) continue;
+
+        const sx = w / 2 + diff * pxPerDeg + rollOff;
+        const degHeight = m.mils / 17.45;
+        const objH = Math.max(8, degHeight * (h / (fovDeg * (h / w))));
+        const baseY = horizonY + Math.min(28, 12 / Math.max(0.3, m.dNm));
+
+        const fogAlpha = Math.max(0.12, 1 - (simState.optics.fogDensity / 100) * (m.dNm / 2.2));
+        vCtx.save();
+        vCtx.globalAlpha = fogAlpha;
+
+        if (o.type === 'lighthouse') {
+          const bw = Math.max(4, objH * 0.22);
+          vCtx.fillStyle = isNight ? '#11161D' : '#CBD5E1';
+          vCtx.fillRect(sx - bw / 2, baseY - objH, bw, objH);
+          vCtx.fillStyle = isNight ? '#1A0D0D' : '#B91C1C';
+          vCtx.fillRect(sx - bw / 2, baseY - objH * 0.65, bw, objH * 0.25);
+          const lInt = getLightIntensity(o, t);
+          if (lInt > 0 && (isNight || isDusk || lInt === 1)) {
+            const rad = Math.max(8, objH * 0.65);
+            const g = vCtx.createRadialGradient(sx, baseY - objH, 1, sx, baseY - objH, rad);
+            g.addColorStop(0, 'rgba(255,255,220,1)');
+            g.addColorStop(0.35, 'rgba(255,230,120,0.65)');
+            g.addColorStop(1, 'rgba(255,230,120,0)');
+            vCtx.fillStyle = g;
+            vCtx.beginPath(); vCtx.arc(sx, baseY - objH, rad, 0, Math.PI * 2); vCtx.fill();
+          }
+        } else if (o.type === 'tower') {
+          const bw = Math.max(5, objH * 0.2);
+          vCtx.fillStyle = isNight ? '#14171D' : '#64748B';
+          vCtx.fillRect(sx - bw / 2, baseY - objH, bw, objH);
+          vCtx.fillStyle = '#FFB300';
+          vCtx.beginPath(); vCtx.arc(sx, baseY - objH, Math.max(2, bw * 0.4), 0, Math.PI * 2); vCtx.fill();
+        } else if (o.type === 'buoy_lateral') {
+          const bw = Math.max(5, objH * 0.55);
+          vCtx.fillStyle = o.side === 'port' ? (isNight ? '#441111' : '#DC2626') : (isNight ? '#0B301A' : '#16A34A');
+          vCtx.beginPath(); vCtx.moveTo(sx - bw / 2, baseY); vCtx.lineTo(sx + bw / 2, baseY); vCtx.lineTo(sx, baseY - objH); vCtx.closePath(); vCtx.fill();
+          if (getLightIntensity(o, t) > 0) {
+            vCtx.fillStyle = o.side === 'port' ? '#FF2A2A' : '#39FF14';
+            vCtx.beginPath(); vCtx.arc(sx, baseY - objH, 4, 0, Math.PI * 2); vCtx.fill();
+          }
+        } else if (o.type === 'buoy_cardinal') {
+          const bw = Math.max(5, objH * 0.5);
+          vCtx.fillStyle = isNight ? '#1A1A0A' : '#EAB308';
+          vCtx.fillRect(sx - bw / 2, baseY - objH * 0.45, bw, objH * 0.45);
+          vCtx.fillStyle = '#0A0A0A';
+          vCtx.fillRect(sx - bw / 2, baseY - objH, bw, objH * 0.55);
+          if (getLightIntensity(o, t) > 0) {
+            vCtx.fillStyle = '#FFFFFF';
+            vCtx.beginPath(); vCtx.arc(sx, baseY - objH - 2, 4, 0, Math.PI * 2); vCtx.fill();
+          }
+        } else if (o.type === 'ship') {
+          const sw = Math.max(18, objH * 2.4);
+          const sh = Math.max(6, objH * 0.55);
+          vCtx.fillStyle = isNight ? '#0F131A' : '#334155';
+          vCtx.fillRect(sx - sw / 2, baseY - sh, sw, sh);
+          vCtx.fillStyle = isNight ? '#171C24' : '#94A3B8';
+          vCtx.fillRect(sx - sw * 0.15, baseY - objH, sw * 0.3, objH - sh);
+          const relFromShip = norm360((m.tb + 180) - o.heading);
+          if (isNight || isDusk) {
+            vCtx.fillStyle = '#FFFFFF';
+            vCtx.beginPath(); vCtx.arc(sx, baseY - objH - 2, 2.5, 0, Math.PI * 2); vCtx.fill();
+            if (relFromShip <= 112.5 || relFromShip >= 350) {
+              vCtx.fillStyle = '#39FF14';
+              vCtx.beginPath(); vCtx.arc(sx - sw * 0.25, baseY - sh - 2, 3, 0, Math.PI * 2); vCtx.fill();
+            }
+            if (relFromShip >= 247.5 || relFromShip <= 10) {
+              vCtx.fillStyle = '#FF2A2A';
+              vCtx.beginPath(); vCtx.arc(sx + sw * 0.25, baseY - sh - 2, 3, 0, Math.PI * 2); vCtx.fill();
+            }
+            if (relFromShip > 112.5 && relFromShip < 247.5) {
+              vCtx.fillStyle = '#FFFFFF';
+              vCtx.beginPath(); vCtx.arc(sx, baseY - sh - 2, 2.5, 0, Math.PI * 2); vCtx.fill();
+            }
+          }
+        }
+
+        if (!bino && !isNight) {
+          vCtx.fillStyle = 'rgba(0,229,255,0.75)';
+          vCtx.font = '10px JetBrains Mono';
+          vCtx.textAlign = 'center';
+          vCtx.fillText(o.name.toUpperCase(), sx, baseY - objH - 8);
+        }
+        vCtx.restore();
+      }
+
+      if (simState.optics.fogDensity > 0) {
+        vCtx.fillStyle = `rgba(180, 200, 215, ${(simState.optics.fogDensity / 100) * 0.55})`;
+        vCtx.fillRect(0, 0, w, h);
+      }
+
+      vCtx.restore();
+
+      if (bino) drawBinocularsOverlay(w, h, isNight);
+      else drawHullReference(w, h, isNight);
+
+      const dispBearing = simState.optics.showTrueNorth
+        ? simState.camera.absBearing
+        : norm360(simState.camera.absBearing - getCT());
+      document.getElementById('hudBearing').textContent = fmt3(dispBearing) + (simState.optics.showTrueNorth ? ' (V)' : ' (A)');
+      document.getElementById('hudRelBearing').textContent = fmt3(norm360(simState.camera.absBearing - simState.boat.heading));
+      const tInfo = document.getElementById('hudTargetInfo');
+      tInfo.textContent = centered
+        ? `OBJETIVO: ${centered.obj.name.toUpperCase()} • ${centered.metrics.mils.toFixed(1)} MILS • ${centered.metrics.dNm.toFixed(2)} NM`
+        : 'OBJETIVO: NINGUNO EN MIRA';
+    }
+
+    function drawBinocularsOverlay(w, h, isNight) {
+      const r = Math.min(w * 0.34, h * 0.44);
+      const sep = r * 0.72;
+      const cx1 = w / 2 - sep;
+      const cx2 = w / 2 + sep;
+      const cy = h / 2;
+
+      vCtx.save();
+      vCtx.fillStyle = '#030508';
+      vCtx.beginPath();
+      vCtx.rect(0, 0, w, h);
+      vCtx.arc(cx1, cy, r, 0, Math.PI * 2, true);
+      vCtx.arc(cx2, cy, r, 0, Math.PI * 2, true);
+      vCtx.fill('evenodd');
+
+      const col = isNight ? '#FF2A2A' : '#39FF14';
+      vCtx.strokeStyle = isNight ? '#4A1010' : '#1E2D3D';
+      vCtx.lineWidth = 3;
+      vCtx.beginPath(); vCtx.arc(cx1, cy, r, 0, Math.PI * 2); vCtx.stroke();
+      vCtx.beginPath(); vCtx.arc(cx2, cy, r, 0, Math.PI * 2); vCtx.stroke();
+
+      const milPx = h / 110;
+      vCtx.strokeStyle = col;
+      vCtx.fillStyle = col;
+      vCtx.lineWidth = 1.2;
+      vCtx.font = '10px JetBrains Mono';
+      vCtx.textAlign = 'center';
+
+      vCtx.beginPath();
+      vCtx.moveTo(w / 2 - 30 * milPx, h / 2);
+      vCtx.lineTo(w / 2 + 30 * milPx, h / 2);
+      vCtx.stroke();
+      for (let m = -30; m <= 30; m += 5) {
+        const x = w / 2 + m * milPx;
+        const th = (m % 10 === 0) ? 7 : 4;
+        vCtx.beginPath(); vCtx.moveTo(x, h / 2 - th); vCtx.lineTo(x, h / 2 + th); vCtx.stroke();
+        if (m !== 0 && m % 10 === 0) vCtx.fillText(Math.abs(m), x, h / 2 + 18);
+      }
+
+      vCtx.beginPath();
+      vCtx.moveTo(w / 2, h / 2);
+      vCtx.lineTo(w / 2, h / 2 - 40 * milPx);
+      vCtx.stroke();
+      vCtx.textAlign = 'left';
+      for (let m = 5; m <= 40; m += 5) {
+        const y = h / 2 - m * milPx;
+        const tw = (m % 10 === 0) ? 7 : 4;
+        vCtx.beginPath(); vCtx.moveTo(w / 2 - tw, y); vCtx.lineTo(w / 2 + tw, y); vCtx.stroke();
+        if (m % 10 === 0) vCtx.fillText(m, w / 2 + 10, y + 3);
+      }
+
+      const baseDisp = simState.optics.showTrueNorth
+        ? simState.camera.absBearing
+        : norm360(simState.camera.absBearing - getCT());
+      const tapeY = h / 2 + r * 0.56;
+      const tapeW = Math.min(280, w * 0.45);
+      vCtx.fillStyle = isNight ? 'rgba(20,0,0,0.8)' : 'rgba(0,12,18,0.8)';
+      vCtx.fillRect(w / 2 - tapeW / 2, tapeY - 16, tapeW, 28);
+      vCtx.strokeStyle = col;
+      vCtx.strokeRect(w / 2 - tapeW / 2, tapeY - 16, tapeW, 28);
+
+      vCtx.save();
+      vCtx.beginPath();
+      vCtx.rect(w / 2 - tapeW / 2, tapeY - 16, tapeW, 28);
+      vCtx.clip();
+      vCtx.textAlign = 'center';
+      vCtx.font = '11px JetBrains Mono';
+      for (let d = -30; d <= 30; d += 1) {
+        const ang = norm360(Math.round(baseDisp) + d);
+        const x = w / 2 + (d - (baseDisp - Math.round(baseDisp))) * (tapeW / 40);
+        if (ang % 5 === 0) {
+          vCtx.beginPath(); vCtx.moveTo(x, tapeY - 16); vCtx.lineTo(x, tapeY - (ang % 10 === 0 ? 8 : 11)); vCtx.stroke();
+        }
+        if (ang % 10 === 0) {
+          let label = String(ang).padStart(3, '0');
+          if (ang === 0) label = 'N';
+          else if (ang === 90) label = 'E';
+          else if (ang === 180) label = 'S';
+          else if (ang === 270) label = 'W';
+          vCtx.fillText(label, x, tapeY + 6);
+        }
+      }
+      vCtx.restore();
+
+      vCtx.fillStyle = isNight ? '#FF2A2A' : '#FFB300';
+      vCtx.beginPath(); vCtx.moveTo(w / 2, tapeY - 16); vCtx.lineTo(w / 2 - 5, tapeY - 23); vCtx.lineTo(w / 2 + 5, tapeY - 23); vCtx.closePath(); vCtx.fill();
+      vCtx.restore();
+    }
+
+    function drawHullReference(w, h, isNight) {
+      const rb = norm360(simState.camera.absBearing - simState.boat.heading);
+      let label = 'PROA';
+      if (rb >= 45 && rb < 135) label = 'ESTRIBOR';
+      else if (rb >= 135 && rb < 225) label = 'POPA';
+      else if (rb >= 225 && rb < 315) label = 'BABOR';
+
+      vCtx.save();
+      vCtx.font = '11px JetBrains Mono';
+      vCtx.textAlign = 'center';
+      vCtx.fillStyle = isNight ? '#FF2A2A' : '#00E5FF';
+      vCtx.fillRect(w / 2 - 56, h - 28, 112, 20);
+      vCtx.fillStyle = '#070B10';
+      vCtx.fillText(`${label} (${fmt3(rb)})`, w / 2, h - 14);
+      vCtx.restore();
+    }
+
+    // =========================================================================
+    // RENDERIZADO 02: CARTA NÁUTICA 2D
+    // =========================================================================
+    const chartCanvas = document.getElementById('chartCanvas');
+    const cCtx = chartCanvas.getContext('2d');
+
+    const worldToChart = (wx, wy, w, h) => ({
+      x: w / 2 + (wx - simState.tools.chartPanX) * simState.tools.chartScale,
+      y: h / 2 + (wy - simState.tools.chartPanY) * simState.tools.chartScale
+    });
+    const chartToWorld = (cx, cy, w, h) => ({
+      x: (cx - w / 2) / simState.tools.chartScale + simState.tools.chartPanX,
+      y: (cy - h / 2) / simState.tools.chartScale + simState.tools.chartPanY
+    });
+
+    function drawChart() {
+      const { w, h } = resizeCanvas(chartCanvas);
+      if (!w || !h) return;
+      const isNight = simState.time.cycle === 'night';
+
+      cCtx.fillStyle = isNight ? '#060303' : '#08111A';
+      cCtx.fillRect(0, 0, w, h);
+
+      cCtx.strokeStyle = isNight ? '#2B0B0B' : '#142433';
+      cCtx.lineWidth = 1;
+      for (let gx = -5; gx <= 5; gx += 0.5) {
+        const p = worldToChart(gx, 0, w, h);
+        cCtx.beginPath(); cCtx.moveTo(p.x, 0); cCtx.lineTo(p.x, h); cCtx.stroke();
+      }
+      for (let gy = -5; gy <= 5; gy += 0.5) {
+        const p = worldToChart(0, gy, w, h);
+        cCtx.beginPath(); cCtx.moveTo(0, p.y); cCtx.lineTo(w, p.y); cCtx.stroke();
+      }
+
+      const coastPts = [[-3.5, -2.8], [-2.2, -1.6], [-1.7, -1.2], [-0.8, -2.0], [0.2, -1.6], [0.9, -2.0], [2.4, -2.8], [3.5, -3.2]];
+      cCtx.beginPath();
+      const first = worldToChart(coastPts[0][0], coastPts[0][1], w, h);
+      cCtx.moveTo(first.x, 0);
+      for (const pt of coastPts) {
+        const p = worldToChart(pt[0], pt[1], w, h);
+        cCtx.lineTo(p.x, p.y);
+      }
+      cCtx.lineTo(w, 0);
+      cCtx.closePath();
+      cCtx.fillStyle = isNight ? '#190A0A' : '#11212E';
+      cCtx.fill();
+      cCtx.strokeStyle = isNight ? '#7A0000' : '#2E4C66';
+      cCtx.stroke();
+
+      cCtx.strokeStyle = isNight ? '#FF2A2A' : '#FFB300';
+      cCtx.setLineDash([6, 4]);
+      cCtx.lineWidth = 1.5;
+      for (const line of simState.tools.chartLines) {
+        const p0 = worldToChart(line.fromX, line.fromY, w, h);
+        const invRad = ((line.tb + 180) * Math.PI) / 180;
+        const p1 = worldToChart(line.fromX + Math.sin(invRad) * 4, line.fromY - Math.cos(invRad) * 4, w, h);
+        cCtx.beginPath(); cCtx.moveTo(p0.x, p0.y); cCtx.lineTo(p1.x, p1.y); cCtx.stroke();
+      }
+      cCtx.setLineDash([]);
+
+      cCtx.font = '10px JetBrains Mono';
+      for (const o of simState.environment) {
+        const p = worldToChart(o.x, o.y, w, h);
+        if (o.type === 'lighthouse') {
+          cCtx.fillStyle = isNight ? '#FF2A2A' : '#FFB300';
+          cCtx.beginPath(); cCtx.arc(p.x, p.y, 5, 0, Math.PI * 2); cCtx.fill();
+          cCtx.strokeStyle = cCtx.fillStyle;
+          cCtx.beginPath(); cCtx.arc(p.x, p.y, 9, 0, Math.PI * 2); cCtx.stroke();
+        } else if (o.type === 'tower') {
+          cCtx.fillStyle = '#00E5FF';
+          cCtx.fillRect(p.x - 4, p.y - 4, 8, 8);
+        } else if (o.type === 'buoy_lateral') {
+          cCtx.fillStyle = o.side === 'port' ? '#FF2A2A' : '#39FF14';
+          cCtx.beginPath(); cCtx.arc(p.x, p.y, 4, 0, Math.PI * 2); cCtx.fill();
+        } else if (o.type === 'buoy_cardinal') {
+          cCtx.fillStyle = '#EAB308';
+          cCtx.beginPath(); cCtx.moveTo(p.x, p.y - 6); cCtx.lineTo(p.x - 5, p.y + 4); cCtx.lineTo(p.x + 5, p.y + 4); cCtx.closePath(); cCtx.fill();
+        } else if (o.type === 'ship') {
+          cCtx.fillStyle = '#00E5FF';
+          cCtx.beginPath(); cCtx.moveTo(p.x + 6, p.y); cCtx.lineTo(p.x - 5, p.y - 4); cCtx.lineTo(p.x - 5, p.y + 4); cCtx.closePath(); cCtx.fill();
+        }
+        cCtx.fillStyle = isNight ? '#FF6B6B' : '#CBD5E1';
+        cCtx.fillText(o.name, p.x + 10, p.y + 3);
+      }
+
+      if (!simState.tools.chartHideOwnShip) {
+        const bp = worldToChart(simState.boat.x, simState.boat.y, w, h);
+        const hdgRad = simState.boat.heading * Math.PI / 180;
+        const hp = worldToChart(simState.boat.x + Math.sin(hdgRad) * 0.6, simState.boat.y - Math.cos(hdgRad) * 0.6, w, h);
+        cCtx.strokeStyle = isNight ? '#FF2A2A' : '#00E5FF';
+        cCtx.setLineDash([4, 4]);
+        cCtx.beginPath(); cCtx.moveTo(bp.x, bp.y); cCtx.lineTo(hp.x, hp.y); cCtx.stroke();
+        cCtx.setLineDash([]);
+
+        const cogRad = simState.boat.cog * Math.PI / 180;
+        const cp = worldToChart(simState.boat.x + Math.sin(cogRad) * 0.6, simState.boat.y - Math.cos(cogRad) * 0.6, w, h);
+        cCtx.strokeStyle = isNight ? '#CC1111' : '#FFB300';
+        cCtx.lineWidth = 2;
+        cCtx.beginPath(); cCtx.moveTo(bp.x, bp.y); cCtx.lineTo(cp.x, cp.y); cCtx.stroke();
+        cCtx.lineWidth = 1;
+
+        cCtx.fillStyle = '#39FF14';
+        cCtx.beginPath(); cCtx.arc(bp.x, bp.y, 5, 0, Math.PI * 2); cCtx.fill();
+        cCtx.fillText('BUQUE PROPIO', bp.x + 8, bp.y + 4);
+      }
+
+      if (simState.tools.estimatedPos) {
+        const ep = worldToChart(simState.tools.estimatedPos.x, simState.tools.estimatedPos.y, w, h);
+        cCtx.strokeStyle = '#39FF14';
+        cCtx.beginPath();
+        cCtx.moveTo(ep.x - 7, ep.y - 7); cCtx.lineTo(ep.x + 7, ep.y + 7);
+        cCtx.moveTo(ep.x + 7, ep.y - 7); cCtx.lineTo(ep.x - 7, ep.y + 7);
+        cCtx.stroke();
+      }
+
+      if (simState.tools.compassDrag) {
+        const d = simState.tools.compassDrag;
+        const p1 = worldToChart(d.x1, d.y1, w, h);
+        const p2 = worldToChart(d.x2, d.y2, w, h);
+        cCtx.strokeStyle = '#00E5FF';
+        cCtx.beginPath(); cCtx.moveTo(p1.x, p1.y); cCtx.lineTo(p2.x, p2.y); cCtx.stroke();
+        const distNm = Math.hypot(d.x2 - d.x1, d.y2 - d.y1);
+        const brg = norm360(Math.atan2(d.x2 - d.x1, -(d.y2 - d.y1)) * 180 / Math.PI);
+        cCtx.fillStyle = '#00E5FF';
+        cCtx.fillText(`${distNm.toFixed(2)} NM (${Math.round(distNm * NM_TO_METERS)} m) | ${fmt3(brg)}`, (p1.x + p2.x) / 2 + 8, (p1.y + p2.y) / 2 - 6);
+      }
+
+      cCtx.fillStyle = isNight ? '#7A0000' : '#00E5FF';
+      cCtx.fillRect(0, 0, 10, h);
+      cCtx.fillStyle = '#070B10';
+      for (let gy = -4; gy <= 4; gy += 0.5) {
+        const p = worldToChart(0, gy, w, h);
+        cCtx.fillRect(0, p.y, 10, 1);
+      }
+    }
+
+    // =========================================================================
+    // RENDERIZADO 04: SEXTANTE VIRTUAL
+    // =========================================================================
+    const sextantCanvas = document.getElementById('sextantCanvas');
+    const sCtx = sextantCanvas.getContext('2d');
+
+    function drawSextant() {
+      const { w, h } = resizeCanvas(sextantCanvas);
+      if (!w || !h) return;
+      const horizonY = h * 0.62;
+      const sunActualAlt = 35.0;
+      const sunOffsetY = (simState.sextant.angle - sunActualAlt) * 5.2;
+
+      sCtx.fillStyle = '#06111C';
+      sCtx.fillRect(0, 0, w, horizonY);
+      sCtx.fillStyle = '#040B12';
+      sCtx.fillRect(0, horizonY, w, h - horizonY);
+
+      sCtx.strokeStyle = '#00E5FF';
+      sCtx.lineWidth = 1.5;
+      sCtx.beginPath(); sCtx.moveTo(0, horizonY); sCtx.lineTo(w, horizonY); sCtx.stroke();
+
+      const filterAlpha = 0.25 + (simState.sextant.filter / 100) * 0.7;
+      const sunR = 26;
+      const sunY = horizonY - sunR + sunOffsetY;
+      const g = sCtx.createRadialGradient(w * 0.35, sunY, 4, w * 0.35, sunY, sunR * 1.4);
+      g.addColorStop(0, `rgba(255, 240, 150, ${filterAlpha})`);
+      g.addColorStop(0.7, `rgba(255, 179, 0, ${filterAlpha * 0.9})`);
+      g.addColorStop(1, 'rgba(255, 179, 0, 0)');
+      sCtx.fillStyle = g;
+      sCtx.beginPath(); sCtx.arc(w * 0.35, sunY, sunR * 1.4, 0, Math.PI * 2); sCtx.fill();
+
+      sCtx.font = '11px JetBrains Mono';
+      sCtx.fillStyle = '#39FF14';
+      sCtx.fillText(`HORIZONTE MARINO // ENRASAR LIMBO INFERIOR DEL SOL (${sunActualAlt.toFixed(1)}°)`, 16, 26);
+    }
+
+    // =========================================================================
+    // INTERACCIÓN, CONTROLES Y BUCLE PRINCIPAL
+    // =========================================================================
+    function setActiveView(view) {
+      simState.tools.activeView = view;
+      document.querySelectorAll('#viewTabs button').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+      const vc = document.getElementById('viewportContainer');
+      const cc = document.getElementById('chartContainer');
+      const sc = document.getElementById('sextantContainer');
+      const grid = document.getElementById('workspaceGrid');
+      vc.classList.add('hidden'); cc.classList.add('hidden'); sc.classList.add('hidden');
+      grid.classList.remove('md:grid-cols-2');
+      if (view === 'viewport') vc.classList.remove('hidden');
+      else if (view === 'chart') cc.classList.remove('hidden');
+      else if (view === 'split') { vc.classList.remove('hidden'); cc.classList.remove('hidden'); grid.classList.add('md:grid-cols-2'); }
+      else if (view === 'sextant') sc.classList.remove('hidden');
+    }
+
+    document.querySelectorAll('#viewTabs button').forEach(btn => {
+      btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+    });
+
+    let vDrag = null;
+    viewportCanvas.addEventListener('pointerdown', (e) => { vDrag = { x: e.clientX, b: simState.camera.absBearing }; });
+    window.addEventListener('pointermove', (e) => {
+      if (!vDrag) return;
+      const sens = simState.optics.binocularsActive ? 0.06 : 0.18;
+      simState.camera.absBearing = norm360(vDrag.b - (e.clientX - vDrag.x) * sens);
+    });
+    window.addEventListener('pointerup', () => { vDrag = null; });
+
+    let cDrag = null;
+    chartCanvas.addEventListener('pointerdown', (e) => {
+      const rect = chartCanvas.getBoundingClientRect();
+      const wp = chartToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+      const tool = simState.tools.chartTool;
+      if (tool === 'cur') {
+        cDrag = { mode: 'pan', x: e.clientX, y: e.clientY, px: simState.tools.chartPanX, py: simState.tools.chartPanY };
+      } else if (tool === 'com') {
+        simState.tools.compassDrag = { x1: wp.x, y1: wp.y, x2: wp.x, y2: wp.y };
+        simState.tutorial.flags.usedCompassTool = true;
+        cDrag = { mode: 'com' };
+      } else if (tool === 'pos') {
+        simState.tools.estimatedPos = { x: wp.x, y: wp.y };
+        const errNm = Math.hypot(wp.x - simState.boat.x, wp.y - simState.boat.y);
+        showToast(`POSICIÓN ESTIMADA // ERROR: ${Math.round(errNm * NM_TO_METERS)} m (${errNm.toFixed(2)} NM)`);
+      } else if (tool === 'ldp') {
+        const lastLog = simState.tools.loggedBearings[simState.tools.loggedBearings.length - 1];
+        if (!lastLog) { showToast('PRIMERO REGISTRE UNA DEMORA EN EL VISOR', true); return; }
+        const obj = simState.environment.find(o => o.id === lastLog.targetId);
+        if (obj) {
+          simState.tools.chartLines.push({ fromX: obj.x, fromY: obj.y, tb: lastLog.tb, name: obj.name });
+          showToast(`LDP TRAZADA DESDE ${obj.name.toUpperCase()}`);
+        }
+      }
+    });
+    chartCanvas.addEventListener('pointermove', (e) => {
+      if (!cDrag) return;
+      const rect = chartCanvas.getBoundingClientRect();
+      if (cDrag.mode === 'pan') {
+        simState.tools.chartPanX = cDrag.px - (e.clientX - cDrag.x) / simState.tools.chartScale;
+        simState.tools.chartPanY = cDrag.py - (e.clientY - cDrag.y) / simState.tools.chartScale;
+      } else if (cDrag.mode === 'com' && simState.tools.compassDrag) {
+        const wp = chartToWorld(e.clientX - rect.left, e.clientY - rect.top, rect.width, rect.height);
+        simState.tools.compassDrag.x2 = wp.x;
+        simState.tools.compassDrag.y2 = wp.y;
+      }
+    });
+    window.addEventListener('pointerup', () => { cDrag = null; });
+    chartCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      simState.tools.chartScale = Math.max(50, Math.min(350, simState.tools.chartScale * (e.deltaY < 0 ? 1.12 : 0.89)));
+    }, { passive: false });
+
+    document.querySelectorAll('[data-ctool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simState.tools.chartTool = btn.dataset.ctool;
+        document.querySelectorAll('[data-ctool]').forEach(b => b.classList.toggle('active', b === btn));
+        document.getElementById('chartReadout').textContent = `HERRAMIENTA ACTIVA: [${btn.dataset.ctool.toUpperCase()}]`;
+      });
+    });
+    document.getElementById('btnClearLines').addEventListener('click', () => {
+      simState.tools.chartLines = []; simState.tools.estimatedPos = null; simState.tools.compassDrag = null;
+    });
+    document.getElementById('btnHideShip').addEventListener('click', (e) => {
+      simState.tools.chartHideOwnShip = !simState.tools.chartHideOwnShip;
+      e.target.classList.toggle('active', simState.tools.chartHideOwnShip);
+    });
+
+    const btnBino = document.getElementById('btnBinoculars');
+    function toggleBinoculars() {
+      simState.optics.binocularsActive = !simState.optics.binocularsActive;
+      btnBino.classList.toggle('active', simState.optics.binocularsActive);
+      btnBino.textContent = `[B] PRISMÁTICOS: ${simState.optics.binocularsActive ? 'ON' : 'OFF'}`;
+      if (simState.optics.binocularsActive) {
+        if (simState.optics.zoom === 7) simState.tutorial.flags.used7x = true;
+        else simState.tutorial.flags.used12x = true;
+      }
+    }
+    btnBino.addEventListener('click', toggleBinoculars);
+
+    document.getElementById('btnZoom').addEventListener('click', (e) => {
+      simState.optics.zoom = simState.optics.zoom === 7 ? 12 : 7;
+      e.target.textContent = `${simState.optics.zoom}x50`;
+      if (simState.optics.zoom === 7) simState.tutorial.flags.used7x = true;
+      else simState.tutorial.flags.used12x = true;
+    });
+
+    document.getElementById('btnNorthMode').addEventListener('click', (e) => {
+      simState.optics.showTrueNorth = !simState.optics.showTrueNorth;
+      e.target.textContent = simState.optics.showTrueNorth ? 'COMPÁS: VERDADERA (Tb)' : 'COMPÁS: AGUJA (Cb)';
+      e.target.classList.toggle('active', simState.optics.showTrueNorth);
+    });
+
+    document.getElementById('focusSlider').addEventListener('input', (e) => {
+      simState.optics.focus = Number(e.target.value);
+      document.getElementById('focusVal').textContent = e.target.value;
+    });
+
+    document.getElementById('btnLogBearing').addEventListener('click', () => {
+      const c = getCenteredTarget();
+      if (!c) { showToast('NO HAY OBJETO EN EL CENTRO DE LA MIRA', true); return; }
+      const entry = {
+        id: Date.now(), targetId: c.obj.id, name: c.obj.name,
+        tb: c.metrics.tb, cb: c.metrics.cb, rb: c.metrics.rb, mils: c.metrics.mils
+      };
+      simState.tools.loggedBearings.push(entry);
+      renderLogbook();
+      showToast(`DEMORA REGISTRADA: ${entry.name.toUpperCase()} (${fmt3(entry.tb)})`);
+    });
+
+    function renderLogbook() {
+      const list = document.getElementById('logList');
+      document.getElementById('logCount').textContent = `${simState.tools.loggedBearings.length} REG`;
+      if (simState.tools.loggedBearings.length === 0) {
+        list.innerHTML = '<div class="text-[var(--text-dim)] italic text-[10px]">Sin demoras registradas. Pulse "REGISTRAR DEMORA" en el visor.</div>';
+        return;
+      }
+      list.innerHTML = simState.tools.loggedBearings.slice().reverse().map(l => `
+        <div class="border border-[var(--border-color)] bg-black/40 p-1.5 rounded-sm">
+          <div class="flex justify-between font-bold hud-accent">
+            <span>${l.name}</span><span>${l.mils.toFixed(1)} mils</span>
+          </div>
+          <div class="text-[var(--text-dim)] flex justify-between mt-0.5">
+            <span>Tb ${fmt3(l.tb)}</span><span>Cb ${fmt3(l.cb)}</span><span>Rb ${fmt3(l.rb)}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.querySelectorAll('[data-cycle]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simState.time.cycle = btn.dataset.cycle;
+        document.querySelectorAll('[data-cycle]').forEach(b => b.classList.toggle('active', b === btn));
+        document.body.classList.toggle('night-mode', simState.time.cycle === 'night');
+      });
+    });
+
+    document.querySelectorAll('[data-speed]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simState.time.scale = Number(btn.dataset.speed);
+        document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+
+    const bindSlider = (id, labelId, cb) => {
+      document.getElementById(id).addEventListener('input', (e) => {
+        cb(Number(e.target.value), document.getElementById(labelId));
+      });
+    };
+    bindSlider('seaStateSlider', 'seaStateVal', (v, el) => { simState.boat.seaState = v; el.textContent = v; });
+    bindSlider('fogSlider', 'fogVal', (v, el) => { simState.optics.fogDensity = v; el.textContent = v + '%'; });
+    bindSlider('hdgSlider', 'hdgVal', (v, el) => { simState.boat.heading = v; el.textContent = fmt3(v); });
+    bindSlider('spdSlider', 'spdVal', (v, el) => { simState.boat.speedKnots = v; el.textContent = v.toFixed(1); });
+    bindSlider('windDirSlider', 'windDirVal', (v, el) => { simState.boat.windDir = v; el.textContent = fmt3(v); });
+    bindSlider('windSpdSlider', 'windSpdVal', (v, el) => { simState.boat.windSpeed = v; el.textContent = v; });
+    bindSlider('currDirSlider', 'currDirVal', (v, el) => { simState.boat.currentDir = v; el.textContent = fmt3(v); });
+    bindSlider('currSpdSlider', 'currSpdVal', (v, el) => { simState.boat.currentSpeed = v; el.textContent = v.toFixed(1); });
+
+    function updateCalc() {
+      const H = parseFloat(document.getElementById('calcH').value) || 0;
+      const m = parseFloat(document.getElementById('calcM').value) || 0;
+      const dM = m > 0 ? (H * 1000) / m : 0;
+      document.getElementById('calcResult').textContent = `${Math.round(dM)} m (${(dM / NM_TO_METERS).toFixed(2)} NM)`;
+    }
+    document.getElementById('calcH').addEventListener('input', updateCalc);
+    document.getElementById('calcM').addEventListener('input', updateCalc);
+
+    function updateSextantCalc() {
+      simState.sextant.angle = parseFloat(document.getElementById('sexAngleSlider').value);
+      simState.sextant.dec = parseFloat(document.getElementById('sexDecInput').value) || 0;
+      simState.sextant.filter = parseFloat(document.getElementById('sexFilterSlider').value);
+      const z = 90 - simState.sextant.angle;
+      const lat = z + simState.sextant.dec;
+      document.getElementById('sexAngleDisplay').textContent = simState.sextant.angle.toFixed(1) + '°';
+      document.getElementById('sexZDisplay').textContent = z.toFixed(1) + '°';
+      document.getElementById('sexLatDisplay').textContent = `${Math.abs(lat).toFixed(1)}° ${lat >= 0 ? 'N' : 'S'}`;
+    }
+    document.getElementById('sexAngleSlider').addEventListener('input', updateSextantCalc);
+    document.getElementById('sexDecInput').addEventListener('input', updateSextantCalc);
+    document.getElementById('sexFilterSlider').addEventListener('input', updateSextantCalc);
+
+    document.getElementById('btnSwToggle').addEventListener('click', (e) => {
+      simState.tools.stopwatchRunning = !simState.tools.stopwatchRunning;
+      e.target.textContent = simState.tools.stopwatchRunning ? 'PAUSAR' : 'INICIAR';
+      if (simState.tools.stopwatchRunning && simState.time.cycle === 'night') simState.tutorial.flags.usedStopwatchNight = true;
+    });
+    document.getElementById('btnSwReset').addEventListener('click', () => {
+      simState.tools.stopwatchMs = 0;
+      document.getElementById('stopwatchDisplay').textContent = '00:00.0';
+    });
+
+    document.getElementById('btnTutorPrev').addEventListener('click', () => {
+      simState.tutorial.stepIndex = Math.max(0, simState.tutorial.stepIndex - 1);
+      updateTutorUI();
+    });
+    document.getElementById('btnTutorNext').addEventListener('click', () => {
+      simState.tutorial.stepIndex = Math.min(TUTORIAL_STEPS.length - 1, simState.tutorial.stepIndex + 1);
+      updateTutorUI();
+    });
+    document.getElementById('btnToggleTutor').addEventListener('click', (e) => {
+      const p = document.getElementById('tutorPanel');
+      p.classList.toggle('hidden');
+      e.target.classList.toggle('active', !p.classList.contains('hidden'));
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !manualModal.classList.contains('hidden')) {
+        manualModal.classList.add('hidden');
+        return;
+      }
+      if (e.target.tagName === 'INPUT') return;
+      const step = e.shiftKey ? 0.5 : 3;
+      if (e.key === 'ArrowLeft') simState.camera.absBearing = norm360(simState.camera.absBearing - step);
+      else if (e.key === 'ArrowRight') simState.camera.absBearing = norm360(simState.camera.absBearing + step);
+      else if (e.key.toLowerCase() === 'b' || e.code === 'Space') { e.preventDefault(); toggleBinoculars(); }
+      else if (e.key.toLowerCase() === 't') document.getElementById('btnSwToggle').click();
+    });
+
+    let lastTs = 0;
+    function gameLoop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+
+      const simDt = dt * simState.time.scale;
+      simState.time.elapsedSec += simDt;
+
+      if (simState.tools.stopwatchRunning) {
+        simState.tools.stopwatchMs += dt * 1000;
+        const totSec = simState.tools.stopwatchMs / 1000;
+        const mm = String(Math.floor(totSec / 60)).padStart(2, '0');
+        const ss = String(Math.floor(totSec % 60)).padStart(2, '0');
+        const d = Math.floor((simState.tools.stopwatchMs % 1000) / 100);
+        document.getElementById('stopwatchDisplay').textContent = `${mm}:${ss}.${d}`;
+      }
+
+      const hdgRad = simState.boat.heading * Math.PI / 180;
+      const currRad = simState.boat.currentDir * Math.PI / 180;
+      const windRad = simState.boat.windDir * Math.PI / 180;
+      const vx = Math.sin(hdgRad) * simState.boat.speedKnots
+               + Math.sin(currRad) * simState.boat.currentSpeed
+               + Math.sin(windRad) * (simState.boat.windSpeed * 0.03);
+      const vy = -Math.cos(hdgRad) * simState.boat.speedKnots
+               - Math.cos(currRad) * simState.boat.currentSpeed
+               - Math.cos(windRad) * (simState.boat.windSpeed * 0.03);
+
+      simState.boat.sog = Math.hypot(vx, vy);
+      simState.boat.cog = simState.boat.sog > 0.05 ? norm360(Math.atan2(vx, -vy) * 180 / Math.PI) : simState.boat.heading;
+      simState.boat.x += (vx * simDt) / 3600;
+      simState.boat.y += (vy * simDt) / 3600;
+
+      for (const s of simState.environment) {
+        if (s.type !== 'ship') continue;
+        const sRad = s.heading * Math.PI / 180;
+        s.x += (Math.sin(sRad) * s.speedKnots * simDt) / 3600;
+        s.y -= (Math.cos(sRad) * s.speedKnots * simDt) / 3600;
+        if (s.id === 'buque_01' && s.x > 2.8) s.x = -2.5;
+        if (s.id === 'buque_colision' && Math.hypot(s.x - simState.boat.x, s.y - simState.boat.y) < 0.25) {
+          s.x = 1.8; s.y = -1.8;
+        }
+      }
+
+      document.getElementById('topHdg').textContent = fmt3(simState.boat.heading);
+      document.getElementById('topCog').textContent = fmt3(simState.boat.cog);
+      document.getElementById('topSog').textContent = `${simState.boat.sog.toFixed(1)} kn`;
+
+      const rb = norm360(simState.camera.absBearing - simState.boat.heading);
+      if (rb >= 75 && rb <= 105) simState.tutorial.flags.sawStarboard = true;
+      if (rb >= 255 && rb <= 285) simState.tutorial.flags.sawPort = true;
+
+      if (simState.tools.activeView === 'viewport' || simState.tools.activeView === 'split') drawViewport();
+      if (simState.tools.activeView === 'chart' || simState.tools.activeView === 'split') drawChart();
+      if (simState.tools.activeView === 'sextant') drawSextant();
+
+      evaluateTutorial();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = () => {
+      updateCalc();
+      updateSextantCalc();
+      updateTutorUI();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
